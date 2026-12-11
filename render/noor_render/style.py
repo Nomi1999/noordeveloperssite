@@ -24,6 +24,12 @@ GLOBAL = {
     "voidCeiling": None,  # the void ceiling's slot spec
     "clearColumns": False,  # trim a window the export runs into a column to the column's face (fixups.py)
     "chimney": None,  # a freestanding fluted stone chimney in a double-height room, off unless named
+    "glazedDoors": {},  # "<level>/<door id>" -> glass door in a fluted oak frame with glass side panels (fixups.py)
+    "roomDoors": None,  # {"finish": wood}: every hinged inside door planked, fluted and panelled, in a timber frame, plaster above
+    "glazedFinish": None,  # the wood of the glazedDoors' frames; by default the palette's `door`
+    "toilet": None,  # {"model": file under render/models/, "clear": m off the floor, "plate": m}: a modelled pan in place of the box one
+    "slidingDoors": {},  # "<level>/<door id>" -> a slim metal-framed glass slider in a widened opening (fixups.py)
+    "fixtureEdits": {},  # "<level>/<fixture id>" -> new fields, or a whole new fixture: render only (fixups.py)
 }
 GLOBAL_STYLE = {
     "balustrade": "rail",  # or "glass" for the main stair
@@ -32,7 +38,8 @@ GLOBAL_STYLE = {
 
 # room-type keys that switch on new elements; absent means off
 ROOM_OFF = ("uppers", "consoles", "waterfall", "splashback", "backlitMirror", "featureAll", "featureMaterial", "lightLine",
-            "ceilingHeight", "door", "edgeGlow", "slotSpacing", "downlightRadius", "wall", "featurePaper")
+            "ceilingHeight", "door", "edgeGlow", "slotSpacing", "downlightRadius", "wall", "featurePaper", "wallTileBehindWc",
+            "wallTileZones", "tiledBlocks", "showerFurring")
 NEW_CEILINGS = ("slots",)
 NEW_FEATURES = ("travertine", "fluted-tight", "oak-panel", "paper")
 PALETTE_OFF = ("metal", "door", "slat", "upper", "vanity", "wardrobe", "stairTread", "woods", "stones", "papers")

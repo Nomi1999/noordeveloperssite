@@ -25,6 +25,7 @@ from types import SimpleNamespace
 
 import bmesh
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 from . import fitout, geometry, materials, style, wallclip, wallpaper
@@ -37,6 +38,7 @@ FLOOR_T = 0.012  # floor finish thickness, m
 SKIRT_H = 0.07
 FRAME_SETBACK = 0.06  # how far a glazing frame sits behind the wall's outer face (facade.py)
 FRAME_DEPTH = 0.07
+FRAME_W = 0.05  # its face width (facade.FRAME)
 OPEN_TYPES = {"opening"}
 GLAZED = {"window", "sliding-door"}
 
@@ -62,6 +64,27 @@ def fbox(origin, u, n, s0, s1, o0, o1, z0, z1):
     """Box spanning s0..s1 along u and o0..o1 along n from a 2D origin, z0..z1."""
     pts = [origin + u * s0 + n * o0, origin + u * s1 + n * o0, origin + u * s1 + n * o1, origin + u * s0 + n * o1]
     return [(p.x, p.y, z0) for p in pts] + [(p.x, p.y, z1) for p in pts]
+
+
+def model_mesh(file, mat):
+    """A mesh saved by a prep script under render/models/ (quantised vertices and triangles), smooth shaded."""
+    path = os.path.join(MODELS, file)
+    if not os.path.exists(path):
+        raise InteriorError(f"interior: model {file} is not in render/models/")
+    with np.load(path) as d:
+        verts = (d["lo"] + d["verts"] / 65535.0 * d["size"]).astype(np.float32)
+        faces = d["faces"].astype(np.int32)
+    me = bpy.data.meshes.new(os.path.splitext(os.path.basename(file))[0])
+    me.vertices.add(len(verts))
+    me.vertices.foreach_set("co", verts.ravel())
+    me.loops.add(faces.size)
+    me.loops.foreach_set("vertex_index", faces.ravel())
+    me.polygons.add(len(faces))
+    me.polygons.foreach_set("loop_start", np.arange(0, faces.size, 3, dtype=np.int32))
+    me.polygons.foreach_set("use_smooth", np.ones(len(faces), dtype=bool))
+    me.update(calc_edges=True)
+    me.materials.append(mat)
+    return me
 
 
 def solid(name, boxes, mat, col, bevel=0.0, **props):
@@ -282,6 +305,149 @@ def tile_material(name, a, b, grout, size, rough=0.14, grout_size=0.004, vein=No
     r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = rough, 0.7
     nt.links.new(brick.outputs["Fac"], r.inputs["Value"])
     nt.links.new(r.outputs["Result"], bsdf.inputs["Roughness"])
+    bsdf.inputs["Specular IOR Level"].default_value = 0.6
+    return mat
+
+
+TEXTURES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "textures")
+MODELS = os.path.join(os.path.dirname(TEXTURES), "models")
+
+
+def _sock(sockets, name):
+    """The enabled socket of that name: a Mix node carries one A and one B per data type, only one of them live."""
+    for s in sockets:
+        if s.name == name and getattr(s, "enabled", True):
+            return s
+    return sockets[name]
+
+
+def slab_image_material(name, spec, project):
+    """A finish laid from a photo of the real tile (render/textures/), one image per slab.
+
+    `project` is "xy" for a floor, "wall" for wall slabs (along whichever horizontal axis the wall faces, and up in
+    z), or "box" for a continuous stone with no joints (stair treads, their noses and the landing).
+    spec keys: file (under render/textures/), size (the slab, m), texSize (the ground one image covers, m; default the
+    slab), offset (true: the image is seamless and each slab starts it at a random point; false: the image fills the slab
+    exactly), flip (each slab mirrors the image at random across and/or along, as real slabs differ), grout (colour),
+    groutSize (m), rough, gain (a colour multiplier, a number or linear RGB, to tune without re-preparing the image)."""
+    path = os.path.join(TEXTURES, spec["file"])
+    if not os.path.exists(path):
+        raise InteriorError(f"interior: tile texture {spec['file']} is not in render/textures/")
+    mat, nt, bsdf = materials._new(name)
+    img_node = nt.nodes.new("ShaderNodeTexImage")
+    img_node.image = bpy.data.images.load(path, check_existing=True)
+    img_node.interpolation = "Cubic"
+    coord = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(coord.outputs["Object"], sep.inputs[0])
+
+    def math(op, a, b=None, c=None):
+        m = nt.nodes.new("ShaderNodeMath")
+        m.operation = op
+        for i, v in enumerate((a, b, c)):
+            if v is None:
+                continue
+            if isinstance(v, (int, float)):
+                m.inputs[i].default_value = v
+            else:
+                nt.links.new(v, m.inputs[i])
+        return m.outputs[0]
+
+    gain = spec.get("gain", 1.0)
+    gain = (gain, gain, gain) if isinstance(gain, (int, float)) else tuple(gain)
+    rough = spec.get("rough", 0.2)
+    tex = spec.get("texSize") or spec.get("size") or [1.0, 1.0]
+    if project == "box":
+        # one continuous stone: the image repeats seamlessly, projected from whichever side a face looks to
+        img_node.projection, img_node.projection_blend, img_node.extension = "BOX", 0.2, "REPEAT"
+        scale = nt.nodes.new("ShaderNodeVectorMath")
+        scale.operation = "MULTIPLY"
+        scale.inputs[1].default_value = (1 / tex[0], 1 / tex[1], 1 / tex[0])
+        nt.links.new(coord.outputs["Object"], scale.inputs[0])
+        nt.links.new(scale.outputs[0], img_node.inputs["Vector"])
+        tint = nt.nodes.new("ShaderNodeMix")
+        tint.data_type, tint.blend_type = "RGBA", "MULTIPLY"
+        _sock(tint.inputs, "Factor").default_value = 1.0
+        nt.links.new(img_node.outputs["Color"], _sock(tint.inputs, "A"))
+        _sock(tint.inputs, "B").default_value = (*gain, 1)
+        nt.links.new(_sock(tint.outputs, "Result"), bsdf.inputs["Base Color"])
+        bsdf.inputs["Roughness"].default_value = rough
+        bsdf.inputs["Specular IOR Level"].default_value = 0.6
+        return mat
+
+    if project == "xy":
+        pu, pv = sep.outputs["X"], sep.outputs["Y"]
+    else:
+        # a wall facing along x runs along y: take y there, x elsewhere, and z up the wall
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        nsep = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(geo.outputs["Normal"], nsep.inputs[0])
+        facing_x = math("GREATER_THAN", math("ABSOLUTE", nsep.outputs["X"]), 0.5)
+        pu = math("MULTIPLY_ADD", math("SUBTRACT", sep.outputs["Y"], sep.outputs["X"]), facing_x, sep.outputs["X"])
+        pv = sep.outputs["Z"]
+    size = spec["size"]
+    wrap = spec.get("offset", False)
+    img_node.extension = "REPEAT" if wrap else "EXTEND"
+    # the slab a point lies in, and where in it (0..1 each way)
+    fu, fv = math("DIVIDE", pu, size[0]), math("DIVIDE", pv, size[1])
+    cu, cv = math("FLOOR", fu), math("FLOOR", fv)
+    lu, lv = math("SUBTRACT", fu, cu), math("SUBTRACT", fv, cv)
+
+    def rand(seed):
+        cell = nt.nodes.new("ShaderNodeCombineXYZ")
+        nt.links.new(cu, cell.inputs["X"])
+        nt.links.new(cv, cell.inputs["Y"])
+        cell.inputs["Z"].default_value = seed
+        wn = nt.nodes.new("ShaderNodeTexWhiteNoise")
+        wn.noise_dimensions = "3D"
+        nt.links.new(cell.outputs[0], wn.inputs["Vector"])
+        rs = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(wn.outputs["Color"], rs.inputs[0])
+        return rs.outputs["X"], rs.outputs["Y"], rs.outputs["Z"]
+
+    r1, r2, r3 = rand(0.37)
+    if spec.get("flip", True):
+        for_u, for_v = math("GREATER_THAN", r1, 0.5), math("GREATER_THAN", r2, 0.5)
+        # l' = l + f(1 - 2l): mirrored where f is 1
+        lu = math("MULTIPLY_ADD", lu, math("MULTIPLY_ADD", for_u, -2.0, 1.0), for_u)
+        lv = math("MULTIPLY_ADD", lv, math("MULTIPLY_ADD", for_v, -2.0, 1.0), for_v)
+    tu = math("MULTIPLY", lu, size[0] / tex[0])
+    tv = math("MULTIPLY", lv, size[1] / tex[1])
+    if wrap:
+        s1, s2, _ = rand(5.71)
+        tu, tv = math("ADD", tu, s1), math("ADD", tv, s2)
+    uv = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(tu, uv.inputs["X"])
+    nt.links.new(tv, uv.inputs["Y"])
+    nt.links.new(uv.outputs[0], img_node.inputs["Vector"])
+    # a hairline joint: the distance to the slab's nearest edge, in metres
+    du = math("MULTIPLY", math("MINIMUM", lu, math("SUBTRACT", 1.0, lu)), size[0])
+    dv = math("MULTIPLY", math("MINIMUM", lv, math("SUBTRACT", 1.0, lv)), size[1])
+    g = spec.get("groutSize", 0.003)
+    edge = nt.nodes.new("ShaderNodeMapRange")
+    edge.inputs["From Min"].default_value, edge.inputs["From Max"].default_value = g * 0.3, g * 0.6
+    edge.inputs["To Min"].default_value, edge.inputs["To Max"].default_value = 0.0, 1.0
+    nt.links.new(math("MINIMUM", du, dv), edge.inputs["Value"])
+    face = edge.outputs["Result"]  # 1 on the slab, 0 in the joint
+    tint = nt.nodes.new("ShaderNodeMix")
+    tint.data_type, tint.blend_type = "RGBA", "MULTIPLY"
+    _sock(tint.inputs, "Factor").default_value = 1.0
+    nt.links.new(img_node.outputs["Color"], _sock(tint.inputs, "A"))
+    _sock(tint.inputs, "B").default_value = (*gain, 1)
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    nt.links.new(face, _sock(mix.inputs, "Factor"))
+    _sock(mix.inputs, "A").default_value = (*spec.get("grout", (0.2, 0.19, 0.18)), 1)
+    nt.links.new(_sock(tint.outputs, "Result"), _sock(mix.inputs, "B"))
+    nt.links.new(_sock(mix.outputs, "Result"), bsdf.inputs["Base Color"])
+    r = nt.nodes.new("ShaderNodeMapRange")
+    r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = 0.7, rough
+    nt.links.new(face, r.inputs["Value"])
+    nt.links.new(r.outputs["Result"], bsdf.inputs["Roughness"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.4, 0.001
+    nt.links.new(face, bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
     bsdf.inputs["Specular IOR Level"].default_value = 0.6
     return mat
 
@@ -559,7 +725,9 @@ class Palette:
         self.mirror = plain("mirror", [0.8, 0.8, 0.8], 0.02, spec=1.0, metal=1.0)
         self.glass = materials.get("glass-clear")
         t = p.get("stairTread")
-        if t:
+        if t and t.get("kind") == "image":  # a photo of the real stone, laid continuous (no joints) on treads and landing
+            self.stair_tread = slab_image_material("stair-tread", t, t.get("project", "box"))
+        elif t:
             self.stair_tread = tile_material("stair-tread", t["a"], t["b"], t["grout"], t["size"], t.get("rough", 0.2),
                                              vein=t.get("vein"), vein_strength=t.get("veinStrength", 0.4))
         else:
@@ -613,15 +781,34 @@ class Palette:
     def wall_tile(self, key):
         if key not in self._wall_tiles:
             f = self.wall_tiles_cfg[key]
+            if f.get("kind") == "image":
+                self._wall_tiles[key] = slab_image_material(f"walltile-{key}", f, "wall")
+                return self._wall_tiles[key]
             self._wall_tiles[key] = wall_tile_material(f"walltile-{key}", f["a"], f["b"], f["grout"], f["size"], f.get("rough", 0.2),
                                                        vein=f.get("vein"), vein_strength=f.get("veinStrength", 0.45))
         return self._wall_tiles[key]
+
+    @property
+    def oven_glass(self):
+        """Black glass for built-in oven fronts, made on first use only, so a house without ovens builds as before."""
+        if not hasattr(self, "_oven_glass"):
+            self._oven_glass = plain("oven-glass", [0.012, 0.012, 0.014], 0.04, spec=0.6, coat=0.5)
+        return self._oven_glass
+
+    @property
+    def satin(self):
+        """Satin steel for the room doors' levers (roomDoors), made on first use only."""
+        if not hasattr(self, "_satin"):
+            self._satin = plain("satin-steel", [0.62, 0.61, 0.6], 0.3, spec=0.8, metal=1.0)
+        return self._satin
 
     def floor(self, key):
         if key not in self._floors:
             f = self.cfg["floors"][key]
             if f.get("kind") == "herringbone":  # laid from the plan origin, so every room's floor is one continuous pattern
                 self._floors[key] = wallpaper.material(f"floor-{key}", f, (0.0, 0.0), 0.0, floor=True)
+            elif f.get("kind") == "image":  # a photo of the real tile, one image per slab
+                self._floors[key] = slab_image_material(f"floor-{key}", f, "xy")
             elif f.get("kind") == "wood":
                 self._floors[key] = wood_floor_material(f"floor-{key}", f["a"], f["b"], f.get("rough", 0.38), tuple(f.get("size", (2.0, 0.19))))
             else:
@@ -765,7 +952,7 @@ class Interior:
         self.palette = Palette(cfg)
         self.rooms = {}
         self.lights = []
-        self._leaves, self._pulls, self._sills = set(), set(), set()
+        self._leaves, self._pulls, self._sills = set(), set(), set()  # (level id, opening id) already built
         self._leaves_open = set()  # doors built standing open (openDoors)
         self.featured = {}  # room id -> the wall edge carrying its feature wall
         for li, level in enumerate(design["levels"]):
@@ -805,6 +992,8 @@ class Interior:
         if spec.get("panelling"):
             self.panelling(room, col)
         self.fixtures(room, col)
+        if spec.get("tiledBlocks"):
+            self.tiled_blocks(room, col)
         ch = self.cfg.get("chimney")
         if ch and ch.get("room") == room.id and ch.get("level", room.level["id"]) == room.level["id"]:
             self.chimney(room, col)
@@ -859,19 +1048,133 @@ class Interior:
         tile_h = room.spec.get("wallTile")
         if tile_h == "full":  # slabs floor to ceiling
             tile_h = room.ceil_z - room.floor_z
-        if tile_h:
-            tiles = []
-            for e in room.edges:
-                for s0, s1, z0, z1, _ in self._unique_runs(e, room.floor_z, room.floor_z + tile_h):
+        zones = room.spec.get("wallTileZones", [])
+        if tile_h or zones:
+            tiles, behind, zoned = [], [], {}
+            # `wallTileBehindWc` (off by default) tiles the wall a WC backs onto in a second finish
+            wc_walls = self._wc_walls(room) if room.spec.get("wallTileBehindWc") else set()
+            top = room.floor_z + (tile_h or room.ceil_z - room.floor_z)
+            for i, e in enumerate(room.edges):
+                for s0, s1, z0, z1, _ in self._unique_runs(e, room.floor_z, top):
                     if s1 - s0 > 0.01 and z1 - z0 > 0.01:
-                        tiles.append(fbox(e.A, e.u, e.n, s0, s1, 0.004, 0.011, z0, z1))
+                        # `wallTileZones` (off by default): the stretches inside a zone's plan box take its slab, with an
+                        # optional strip of another along the foot; outside every zone the room's own slab, if it has one
+                        for r0, r1, zone in (self._zone_runs(e, s0, s1, zones) if zones else [(s0, s1, None)]):
+                            if zone is None:
+                                if tile_h:
+                                    (behind if i in wc_walls else tiles).append(fbox(e.A, e.u, e.n, r0, r1, 0.004, 0.011, z0, z1))
+                                continue
+                            cut = z0
+                            if zone.get("base"):
+                                cut = min(max(z0, room.floor_z + zone["base"][1]), z1)
+                                if cut > z0 + 0.005:
+                                    zoned.setdefault(zone["base"][0], []).append(fbox(e.A, e.u, e.n, r0, r1, 0.004, 0.011, z0, cut))
+                            if z1 > cut + 0.005:
+                                zoned.setdefault(zone["key"], []).append(fbox(e.A, e.u, e.n, r0, r1, 0.004, 0.011, cut, z1))
             if tiles:
                 solid(f"walltile-{room.id}", tiles, pal.wall_tile(room.spec.get("wallTileKey", "bath")), col, role="interior")
+            if behind:
+                solid(f"walltile-{room.id}-wc", behind, pal.wall_tile(room.spec["wallTileBehindWc"]), col, role="interior")
+            for key, boxes in zoned.items():
+                solid(f"walltile-{room.id}-{key}", boxes, pal.wall_tile(key), col, role="interior")
         if panels:
             solid(f"paint-{room.id}", panels, pal.wall_for(room)[0], col, role="interior")
         if skirts:
             solid(f"skirting-{room.id}", skirts, pal.dark if shadow_gap else pal.skirt, col, bevel=0.0 if shadow_gap else 0.002,
                   role="interior")
+
+    @staticmethod
+    def _zone_runs(e, s0, s1, zones):
+        """Edge e's stretch s0..s1 split where it enters and leaves each zone's plan box [x0, y0, x1, y1], as
+        (r0, r1, zone or None); the first zone holding a piece's middle is its zone."""
+        cuts = {s0, s1}
+        for zone in zones:
+            x0, y0, x1, y1 = zone["box"]
+            lo, hi = -math.inf, math.inf
+            for a, d, b0, b1 in ((e.A.x, e.u.x, x0, x1), (e.A.y, e.u.y, y0, y1)):
+                if abs(d) < 1e-9:
+                    if not b0 <= a <= b1:
+                        lo, hi = 1.0, 0.0
+                else:
+                    t0, t1 = sorted(((b0 - a) / d, (b1 - a) / d))
+                    lo, hi = max(lo, t0), min(hi, t1)
+            for t in (lo, hi):
+                if s0 < t < s1:
+                    cuts.add(t)
+        out = []
+        cs = sorted(cuts)
+        for r0, r1 in zip(cs, cs[1:]):
+            if r1 - r0 < 0.005:
+                continue
+            mid = e.A + e.u * ((r0 + r1) / 2)
+            zone = next((z for z in zones if z["box"][0] <= mid.x <= z["box"][2] and z["box"][1] <= mid.y <= z["box"][3]), None)
+            out.append((r0, r1, zone))
+        return out
+
+    SIDES = {"left": (1, 0), "right": (-1, 0), "front": (0, 1), "rear": (0, -1)}
+
+    def tiled_blocks(self, room, col):
+        """`tiledBlocks` (off by default): masonry built out from a wall and clad in a wall slab, from the developer's
+        bath drawings: piers, a bench, a wall furred out round niches, and LED strips along niche heads. Each block names
+        the side of the room its wall is on, its extent `along` that wall in plan coordinates (m), `depth` out from the
+        finished face (or `o`: [from, to]), and `z` [from, to] above the floor (to the ceiling when absent or null); `key`
+        names its slab in `wallTiles`, `led` makes it a light strip, and `cap` lays a floor slab on its top."""
+        pal = self.palette
+        groups = {}
+        zf = room.floor_z + FLOOR_T
+        for b in room.spec.get("tiledBlocks", []):
+            e = self._side_edge(room, b["wall"], b["along"])
+            ax = 0 if abs(e.u.x) > 0.5 else 1
+            s0, s1 = sorted((c - e.A[ax]) / e.u[ax] for c in b["along"])
+            o0, o1 = b.get("o", [0.0, b.get("depth", 0.0)])
+            zr = b.get("z") or [0.0, None]
+            z0 = zf if not zr[0] else room.floor_z + zr[0]
+            z1 = room.ceil_z if zr[1] is None else room.floor_z + zr[1]
+            if b.get("led"):
+                groups.setdefault(("led", None), []).append(fbox(e.A, e.u, e.n, s0, s1, o0, o1, z0, z1))
+                continue
+            if b.get("cap"):
+                groups.setdefault(("floor", b["cap"]), []).append(fbox(e.A, e.u, e.n, s0, s1, o0, o1, z1 - 0.015, z1))
+                z1 -= 0.015
+            groups.setdefault(("tile", b["key"]), []).append(fbox(e.A, e.u, e.n, s0, s1, o0, o1, z0, z1))
+        for (kind, key), boxes in groups.items():
+            mat = pal.led if kind == "led" else pal.floor(key) if kind == "floor" else pal.wall_tile(key)
+            solid(f"tiled-{room.id}-{kind}-{key or 'led'}", boxes, mat, col, role="interior")
+
+    def _side_edge(self, room, side, along):
+        """The walled edge of the room on `side` (left, right, front or rear, as seen in plan) that holds most of `along`."""
+        want = Vector(self.SIDES[side])
+        best = None
+        for e in room.edges:
+            if e.open or e.n.dot(want) < 0.99:
+                continue
+            ax = 0 if abs(e.u.x) > 0.5 else 1
+            lo, hi = sorted((e.A[ax], e.A[ax] + e.u[ax] * e.length))
+            cover = min(hi, max(along)) - max(lo, min(along))
+            if best is None or cover > best[0]:
+                best = (cover, e)
+        if best is None:
+            raise InteriorError(f"tiledBlocks: room {room.id} has no {side} wall")
+        return best[1]
+
+    def _wc_walls(self, room):
+        """Indexes of the room's edges a WC backs onto: the edge facing the way the WC does (as fixtures() lays it out
+        from its `back`), nearest the WC's back."""
+        out = set()
+        for fx in room.level["fixtures"]:
+            if fx["type"] != "wc" or not room.contains(Vector((fx["x"] + fx["w"] / 2, fx["y"] + fx["d"] / 2))):
+                continue
+            n, back = fitout.facing(fx)
+            best = None
+            for i, e in enumerate(room.edges):
+                if e.open or e.n.dot(Vector(n)) < 0.99:
+                    continue
+                d = abs((Vector(back) - e.A).dot(e.n))
+                if best is None or d < best[0]:
+                    best = (d, i)
+            if best:
+                out.add(best[1])
+        return out
 
     # ---- windows and doors
     def trim(self, room, col):
@@ -879,8 +1182,14 @@ class Interior:
         level = room.level
         kinds = {w["wall"]: w["kind"] for w in level["walls"]}
         reveals, stools, casings, leaves, handles, thresholds, overs = [], [], [], [], [], [], []
+        glazing = {"wood": [], "glass": []}
         flush = self.opt(room, "doors") == "flush"
+        # `roomDoors` (off by default): every hinged inside door built to the developer's design, in a timber frame
+        rd = self.cfg.get("roomDoors")
+        panel = {"leaf": [], "frame": [], "lever": []}
+        slide = {"metal": [], "glass": []}
         for op in level["openings"]:
+            key = (level["id"], op["id"])  # ids can repeat across levels (the 1 Kanal has a lounge-door on both floors)
             a, b = v2(op["from"]), v2(op["to"])
             mid = (a + b) / 2
             e = next((e for e in room.edges if not e.open and dist_to_line(mid, e.p, e.u) < 0.03
@@ -894,6 +1203,9 @@ class Interior:
             face = t / 2 + SKIN
             z0, z1 = op["bottom"], op["top"]
             exterior_wall = kinds.get(op["wall"]) == "exterior"
+            designed = bool(rd) and op["type"] in ("door", "double-door") and (not exterior_wall or op.get("roomDoor")) \
+                and not op.get("glazed") and not op.get("slider")
+            J = 0.02 if designed else 0.0  # the timber jamb lining the reveal
             # where the reveal stops: at the glazing frame on an outside wall, at the door leaf on an inside one
             if exterior_wall and op["type"] != "opening":
                 o_f = -(t / 2 - FRAME_SETBACK - FRAME_DEPTH)
@@ -901,8 +1213,9 @@ class Interior:
                 o_f = 0.0
             else:
                 o_f = 0.02
-            reveals.append(fbox(a, u, n, SKIN - 0.002, SKIN + 0.003, o_f, face, z0, z1))
-            reveals.append(fbox(a, u, n, W - SKIN - 0.003, W - SKIN + 0.002, o_f, face, z0, z1))
+            if not op.get("glazed") and op["type"] != "screen":  # glazedDoors have a timber post there, flush with the wall
+                reveals.append(fbox(a, u, n, SKIN - 0.002, SKIN + 0.003, o_f, face, z0, z1))
+                reveals.append(fbox(a, u, n, W - SKIN - 0.003, W - SKIN + 0.002, o_f, face, z0, z1))
             reveals.append(fbox(a, u, n, SKIN, W - SKIN, o_f, face, z1 - SKIN - 0.003, z1 - SKIN + 0.002))
             if op["type"] == "window":
                 stools.append(fbox(a, u, n, -0.01, W + 0.01, o_f, face + 0.04, z0 + SKIN - 0.002, z0 + SKIN + 0.03))
@@ -913,18 +1226,70 @@ class Interior:
                 sa, sb = sorted(((a - e.A).dot(e.u), (b - e.A).dot(e.u)))
                 wall_top = max((t for s0, s1, t in room.wall_spans(e) if s0 < sb and s1 > sa), default=room.ceil_z)
                 over_top = min(room.ceil_z, wall_top)
-                if op["type"] in ("door", "double-door") and not exterior_wall and over_top - z1 > 0.05:
+                if op["type"] in ("door", "double-door") and not exterior_wall and over_top - z1 > 0.05 and not op.get("glazed") \
+                        and not op.get("slider") and not designed:  # those have plaster above
                     overs.append(fbox(a, u, n, SKIN, W - SKIN, face - 0.002, face + 0.006, z1 - SKIN + 0.004, over_top - 0.004))
             else:
                 cw = 0.075
                 casings.append(fbox(a, u, n, -cw, SKIN, face, face + 0.014, z0, z1 - SKIN))
                 casings.append(fbox(a, u, n, W - SKIN, W + cw, face, face + 0.014, z0, z1 - SKIN))
                 casings.append(fbox(a, u, n, -cw, W + cw, face, face + 0.014, z1 - SKIN, z1 + cw - SKIN))
-            if op["type"] in ("door", "double-door") and not exterior_wall and op["id"] not in self._leaves:
-                self._leaves.add(op["id"])
+            if designed:
+                # an architrave on this room's face, and (once) a jamb lining through the wall, in the door's timber
+                h = z1 - SKIN
+                panel["frame"] += [fbox(a, u, n, SKIN - 0.04, SKIN + J, face - 0.001, face + 0.018, z0, h + 0.04),
+                                   fbox(a, u, n, W - SKIN - J, W - SKIN + 0.04, face - 0.001, face + 0.018, z0, h + 0.04),
+                                   fbox(a, u, n, SKIN + J, W - SKIN - J, face - 0.001, face + 0.018, h - J, h + 0.04)]
+                if key not in self._leaves:
+                    far = o_f if exterior_wall else -face  # in an outside wall the lining stops at the facade's frame
+                    panel["frame"] += [fbox(a, u, n, SKIN + 0.003, SKIN + J, far, face - 0.001, z0, h - 0.003),
+                                       fbox(a, u, n, W - SKIN - J, W - SKIN - 0.003, far, face - 0.001, z0, h - 0.003),
+                                       fbox(a, u, n, SKIN + J, W - SKIN - J, far, face - 0.001, h - J, h - 0.003)]
+                if exterior_wall and key not in self._leaves:
+                    # an outside door of the same design (roomDoors.outside): shut, in the facade's frame, instead of the
+                    # facade's own flush leaf
+                    self._leaves.add(key)
+                    s0, s1 = FRAME_W + 0.004, W - FRAME_W - 0.004
+                    at_start = op.get("hinge") == "start"
+                    self._panel_leaf(a + u * (s0 if at_start else s1), u if at_start else -u, n, 0.0, s1 - s0,
+                                     o_f - 0.058, o_f - 0.012, z0 + 0.012, z1 - FRAME_W - 0.004, panel)
+                    # the stop it shuts against, on the room side: without it the sky shows through the leaf's clearance
+                    st, top = FRAME_W + 0.018, z1 - FRAME_W - 0.018
+                    panel["frame"] += [fbox(a, u, n, FRAME_W - 0.002, st, o_f - 0.011, o_f, z0, top),
+                                       fbox(a, u, n, W - st, W - FRAME_W + 0.002, o_f - 0.011, o_f, z0, top),
+                                       fbox(a, u, n, FRAME_W - 0.002, W - FRAME_W + 0.002, o_f - 0.011, o_f, top, z1 - FRAME_W + 0.002)]
+            if op.get("slider") and key not in self._leaves:
+                self._leaves.add(key)
+                self._slider(op, a, u, n, W, z0, z1 - SKIN - 0.004, slide)
+            elif (op.get("glazed") or op["type"] == "screen") and key not in self._leaves:
+                # a glass door or side panel in a fluted oak frame (glazedDoors, fixups.glaze_doors)
+                self._leaves.add(key)
+                if op["type"] == "screen":
+                    self._glass_screen(op, a, u, n, W, t, z0, z1 - SKIN - 0.004, glazing)
+                else:
+                    self._glass_door(room, op, a, u, n, W, t, z0, z1 - SKIN - 0.004, glazing)
+            elif op["type"] in ("door", "double-door") and not exterior_wall and key not in self._leaves:
+                self._leaves.add(key)
                 count = 2 if op["type"] == "double-door" else 1
-                lw = (W - 2 * SKIN - 0.008) / count
-                if self.opt(room, "openDoors"):
+                lw = (W - 2 * SKIN - 2 * J - 0.008) / count
+                lz1 = z1 - SKIN - J - 0.004
+                if designed:
+                    nl = Vector((-u.y, u.x))
+                    side = 1 if op.get("opensTo") == "left" else -1
+                    for i in range(count):
+                        at_start = (op.get("hinge") == "start") if count == 1 else (i == 0)
+                        if self.opt(room, "openDoors"):
+                            hs = SKIN + J + 0.004 if at_start else W - SKIN - J - 0.004
+                            t0, t1 = (hs, hs + 0.04) if at_start else (hs - 0.04, hs)
+                            self._panel_leaf(a, nl * side, u, 0.02, 0.02 + lw, t0, t1, z0 + 0.012, lz1, panel)
+                        else:
+                            s0 = SKIN + J + 0.004 + i * lw
+                            s1 = s0 + lw - (0.003 if count > 1 else 0)
+                            o = a + u * (s0 if at_start else s1)
+                            self._panel_leaf(o, u if at_start else -u, n, 0.0, s1 - s0, -0.02, 0.02, z0 + 0.012, lz1, panel)
+                    if self.opt(room, "openDoors"):
+                        self._leaves_open.add(key)
+                elif self.opt(room, "openDoors"):
                     # standing open: each leaf swung 90 degrees on its hinge into the room the plan opens it to (opensTo is
                     # the side of the wall's a-to-b direction, as in plan.ts), edge-on to a visitor walking through
                     nl = Vector((-u.y, u.x))
@@ -935,14 +1300,14 @@ class Interior:
                         s_lo, s_hi = (hs, hs + 0.04) if at_start else (hs - 0.04, hs)
                         o_lo, o_hi = (0.02, 0.02 + lw) if side > 0 else (-0.02 - lw, -0.02)
                         leaves.append(fbox(a, u, nl, s_lo, s_hi, o_lo, o_hi, z0 + 0.012, z1 - SKIN - 0.004))
-                    self._leaves_open.add(op["id"])
+                    self._leaves_open.add(key)
                 else:
                   for i in range(count):
                     s0 = SKIN + 0.004 + i * lw
                     leaves.append(fbox(a, u, n, s0, s0 + lw - (0.003 if count > 1 else 0), -0.02, 0.02, z0 + 0.012, z1 - SKIN - 0.004))
                 latch = W - SKIN - 0.08 if op.get("hinge") == "start" else SKIN + 0.08
                 reach = (-0.15, 0.0) if op.get("hinge") == "start" else (0.0, 0.15)
-                for side in (() if op["id"] in self._leaves_open else (1, -1)):  # a lever on both faces, so the door reads as a door from either room
+                for side in (() if key in self._leaves_open or designed else (1, -1)):  # a lever on both faces, so the door reads as a door from either room
                     def o(d, side=side):
                         return sorted((side * d[0], side * d[1]))
                     plate, post, arm = o((0.02, 0.028)), o((0.028, 0.062)), o((0.052, 0.07))
@@ -950,16 +1315,16 @@ class Interior:
                     handles.append(fbox(a, u, n, latch - 0.011, latch + 0.011, post[0], post[1], z0 + 0.975, z0 + 1.0))
                     handles.append(fbox(a, u, n, latch - 0.011 + reach[0], latch + 0.011 + reach[1], arm[0], arm[1],
                                         z0 + 0.972, z0 + 1.003))
-            if op["type"] in ("door", "double-door") and exterior_wall and op["id"] not in self._pulls:
+            if op["type"] in ("door", "double-door") and exterior_wall and not designed and key not in self._pulls:
                 # the facade fits the outside handle; inside gets a long brass pull on standoffs
-                self._pulls.add(op["id"])
+                self._pulls.add(key)
                 latch = W - SKIN - 0.12 if op.get("hinge") == "start" else SKIN + 0.12
                 handles.append(fbox(a, u, n, latch - 0.013, latch + 0.013, o_f + 0.045, o_f + 0.07, z0 + 0.65, z0 + 1.45))
                 for zz in (z0 + 0.72, z0 + 1.38):
                     handles.append(fbox(a, u, n, latch - 0.008, latch + 0.008, o_f, o_f + 0.045, zz, zz + 0.016))
-            if op["type"] in ("door", "double-door", "opening") and not exterior_wall and op["id"] not in self._sills:
+            if op["type"] in ("door", "double-door", "opening") and not exterior_wall and key not in self._sills:
                 # a brass bar where the stone floor meets the oak, across the thickness of the wall
-                self._sills.add(op["id"])
+                self._sills.add(key)
                 thresholds.append(fbox(a, u, n, SKIN, W - SKIN, -t / 2, t / 2, z0 - 0.001, z0 + FLOOR_T + 0.002))
         if reveals:
             solid(f"reveals-{room.id}", reveals, pal.wall_for(room)[1], col, role="interior")
@@ -977,6 +1342,149 @@ class Interior:
             solid(f"handles-{room.id}", handles, pal.metal, col, bevel=0.002, role="interior")
         if thresholds:
             solid(f"thresholds-{room.id}", thresholds, pal.brass, col, bevel=0.001, role="interior")
+        if panel["leaf"] or panel["frame"]:
+            wood = pal.named(rd["finish"])
+            if panel["leaf"]:
+                solid(f"doorleaves-{room.id}", panel["leaf"], wood, col, bevel=0.0008, role="interior")
+            if panel["frame"]:
+                solid(f"doorframes-{room.id}", panel["frame"], wood, col, bevel=0.0015, role="interior")
+            if panel["lever"]:
+                solid(f"doorlevers-{room.id}", panel["lever"], pal.satin, col, bevel=0.002, role="interior")
+        if slide["metal"]:
+            solid(f"slider-frames-{room.id}", slide["metal"], pal.metal, col, bevel=0.001, role="interior")
+            solid(f"slider-panes-{room.id}", slide["glass"], pal.glass, col, role="interior")
+        if glazing["wood"]:
+            finish = self.cfg.get("glazedFinish")
+            solid(f"glazed-frames-{room.id}", glazing["wood"], pal.named(finish) if finish else pal.door, col, bevel=0.001, role="interior")
+        if glazing["glass"]:
+            solid(f"glazed-panes-{room.id}", glazing["glass"], pal.glass, col, role="interior")
+
+    # glass doors and side panels in a fluted oak frame, as the developer's drawings of the 1 Kanal show them
+    GLAZE_POST, GLAZE_STILE, GLAZE_RAIL, LEAF_STILE, LEAF_T = 0.10, 0.08, 0.26, 0.045, 0.045
+
+    @staticmethod
+    def _ribs(origin, wdir, tdir, w0, w1, t0, t1, z0, z1, pitch=0.012, rib=0.007):
+        """Vertical reeds across w0..w1, t0..t1 deep (the core behind shows between them)."""
+        count = int((w1 - w0) / pitch)
+        start = w0 + ((w1 - w0) - count * pitch) / 2 + (pitch - rib) / 2
+        return [fbox(origin, wdir, tdir, start + k * pitch, start + k * pitch + rib, t0, t1, z0, z1) for k in range(count)]
+
+    def _panel_leaf(self, origin, wdir, tdir, w0, w1, t0, t1, z0, z1, out):
+        """The developer's room door (textures/1-kanal-house/door.jpeg), alike on both faces. From the hinge (w0) to the
+        latch: four planks split by fine grooves, a band of reeds, a column of two recessed panels framed proud with a
+        plain block between them and reeds above and below, and a plain stile at the latch edge. A satin lever and a key
+        rose on each face."""
+        d = 0.004  # the face detail stands this proud of the core
+        W, H = w1 - w0, z1 - z0
+        X = lambda f: w0 + f * W  # noqa: E731
+        Z = lambda f: z0 + f * H  # noqa: E731
+        B = lambda a0, a1, b0, b1, c0, c1: fbox(origin, wdir, tdir, a0, a1, b0, b1, c0, c1)  # noqa: E731
+        leaf = out["leaf"]
+        leaf.append(B(w0, w1, t0 + d, t1 - d, z0, z1))
+        for f0, f1, out_dir in ((t1 - d, t1, 1), (t0, t0 + d, -1)):
+            g = 0.003
+            pw = (X(0.58) - w0 - 3 * g) / 4
+            for k in range(4):
+                leaf.append(B(w0 + k * (pw + g), w0 + k * (pw + g) + pw, f0, f1, z0, z1))
+            leaf += self._ribs(origin, wdir, tdir, X(0.6), X(0.72), f0, f1, z0, z1)
+            leaf += self._ribs(origin, wdir, tdir, X(0.72), X(0.87), f0, f1, z0, Z(0.14))
+            leaf += self._ribs(origin, wdir, tdir, X(0.72), X(0.87), f0, f1, Z(0.86), z1)
+            leaf.append(B(X(0.72), X(0.87), f0, f1, Z(0.32), Z(0.38)))
+            r = 0.014
+            for p0, p1 in ((Z(0.14), Z(0.32)), (Z(0.38), Z(0.86))):
+                leaf += [B(X(0.72), X(0.87), f0, f1, p0, p0 + r), B(X(0.72), X(0.87), f0, f1, p1 - r, p1),
+                         B(X(0.72), X(0.72) + r, f0, f1, p0 + r, p1 - r), B(X(0.87) - r, X(0.87), f0, f1, p0 + r, p1 - r)]
+            leaf.append(B(X(0.88), w1, f0, f1, z0, z1))
+            # the lever and key rose, standing off this face
+            face = f1 if out_dir > 0 else f0
+            o = lambda a, b: sorted((face + out_dir * a, face + out_dir * b))  # noqa: E731
+            zc, lx = z0 + 1.0, w1 - 0.05
+            out["lever"] += [B(lx - 0.02, lx + 0.02, *o(0, 0.008), zc - 0.02, zc + 0.02),
+                             B(lx - 0.007, lx + 0.007, *o(0.008, 0.055), zc - 0.007, zc + 0.007),
+                             B(lx - 0.13, lx + 0.007, *o(0.045, 0.058), zc - 0.007, zc + 0.007),
+                             B(lx - 0.016, lx + 0.016, *o(0, 0.006), zc - 0.13, zc - 0.098)]
+
+    def _slider(self, op, a, u, n, W, z0, z1, out):
+        """A sliding glass door in slim dark metal frames (slidingDoors): the fixed panel over one half of the opening and
+        the sliding one parked in front of it, the other half (`open`) left clear to walk through; a head track across."""
+        F, D = 0.035, 0.03  # the frame's face width and depth
+        i0, i1 = SKIN + 0.004, W - SKIN - 0.004
+        half = (i1 - i0) / 2
+        p0, p1 = (i1 - half - 0.02, i1) if op["slider"]["open"] == "start" else (i0, i0 + half + 0.02)
+        zt = z1 - 0.045
+        out["metal"].append(fbox(a, u, n, i0, i1, -0.05, 0.05, zt, z1))
+        for oc in (-0.022, 0.022):  # fixed behind, sliding in front
+            o0, o1 = oc - D / 2, oc + D / 2
+            out["metal"] += [fbox(a, u, n, p0, p0 + F, o0, o1, z0 + 0.004, zt), fbox(a, u, n, p1 - F, p1, o0, o1, z0 + 0.004, zt),
+                             fbox(a, u, n, p0 + F, p1 - F, o0, o1, z0 + 0.004, z0 + 0.004 + F),
+                             fbox(a, u, n, p0 + F, p1 - F, o0, o1, zt - F, zt)]
+            out["glass"].append(fbox(a, u, n, p0 + F - 0.004, p1 - F + 0.004, oc - 0.004, oc + 0.004, z0 + F, zt - F + 0.004))
+        # a slim pull on the sliding panel's open face, at its leading edge (its other face runs over the fixed panel)
+        lead = p0 + F + 0.03 if op["slider"]["open"] == "start" else p1 - F - 0.045
+        out["metal"].append(fbox(a, u, n, lead, lead + 0.015, 0.037, 0.06, z0 + 0.85, z0 + 1.45))
+
+    @staticmethod
+    def _fluted(origin, wdir, tdir, w0, w1, t0, t1, z0, z1, depth=0.005, pitch=0.018, rib=0.011):
+        """A member w0..w1 wide and t0..t1 deep with vertical reeds standing proud on both faces."""
+        boxes = [fbox(origin, wdir, tdir, w0, w1, t0 + depth, t1 - depth, z0, z1)]
+        count = int((w1 - w0) / pitch)
+        start = w0 + ((w1 - w0) - count * pitch) / 2 + (pitch - rib) / 2
+        for k in range(count):
+            c0 = start + k * pitch
+            boxes.append(fbox(origin, wdir, tdir, c0, c0 + rib, t1 - depth, t1, z0, z1))
+            boxes.append(fbox(origin, wdir, tdir, c0, c0 + rib, t0, t0 + depth, z0, z1))
+        return boxes
+
+    def _glazed_panel(self, origin, wdir, tdir, w0, w1, t0, t1, z0, z1, stile, out, plain_stile=False):
+        """Stiles at both sides, fluted rails top and bottom between them, and a pane of clear glass in the middle."""
+        fl = self._fluted
+        if plain_stile:
+            out["wood"] += [fbox(origin, wdir, tdir, w0, w0 + stile, t0, t1, z0, z1), fbox(origin, wdir, tdir, w1 - stile, w1, t0, t1, z0, z1)]
+        else:
+            out["wood"] += fl(origin, wdir, tdir, w0, w0 + stile, t0, t1, z0, z1) + fl(origin, wdir, tdir, w1 - stile, w1, t0, t1, z0, z1)
+        r = min(self.GLAZE_RAIL, (z1 - z0) / 4)
+        out["wood"] += fl(origin, wdir, tdir, w0 + stile, w1 - stile, t0, t1, z0, z0 + r)
+        out["wood"] += fl(origin, wdir, tdir, w0 + stile, w1 - stile, t0, t1, z1 - r, z1)
+        mid = (t0 + t1) / 2
+        out["glass"].append(fbox(origin, wdir, tdir, w0 + stile - 0.004, w1 - stile + 0.004, mid - 0.005, mid + 0.005, z0 + r - 0.004, z1 - r + 0.004))
+
+    def _glass_screen(self, op, a, u, n, W, t, z0, z1, out):
+        """A fixed side panel: a plain oak post at each end, fluted stiles and rails, glass between; or, where the panel
+        is a post only (`glass` false), solid oak through the wall."""
+        h = t / 2 + SKIN
+        P = self.GLAZE_POST
+        if not op.get("glass", True) or W < 2 * (P + self.GLAZE_STILE) + 0.1:
+            out["wood"].append(fbox(a, u, n, 0, W, -h, h, z0, z1))
+            return
+        out["wood"] += [fbox(a, u, n, 0, P, -h, h, z0, z1), fbox(a, u, n, W - P, W, -h, h, z0, z1)]
+        self._glazed_panel(a, u, n, P, W - P, -h + 0.01, h - 0.01, z0, z1, self.GLAZE_STILE, out)
+
+    def _glass_door(self, room, op, a, u, n, W, t, z0, z1, out):
+        """The door section: a plain oak post and a fixed fluted stile at each side, and two framed glass leaves between,
+        standing open (openDoors) or shut."""
+        h = t / 2 + SKIN
+        P, J = self.GLAZE_POST, self.GLAZE_STILE
+        out["wood"] += [fbox(a, u, n, 0, P, -h, h, z0, z1), fbox(a, u, n, W - P, W, -h, h, z0, z1)]
+        out["wood"] += self._fluted(a, u, n, P, P + J, -h + 0.01, h - 0.01, z0, z1)
+        out["wood"] += self._fluted(a, u, n, W - P - J, W - P, -h + 0.01, h - 0.01, z0, z1)
+        i0, i1 = P + J, W - P - J
+        count = 2 if op["type"] == "double-door" else 1
+        lw = (i1 - i0 - 0.004) / count
+        lz0, lz1 = z0 + 0.012, z1 - 0.004
+        T = self.LEAF_T
+        if self.opt(room, "openDoors"):
+            nl = Vector((-u.y, u.x))
+            side = 1 if op.get("opensTo") == "left" else -1
+            for i in range(count):
+                at_start = (op.get("hinge") == "start") if count == 1 else (i == 0)
+                hinge = a + u * ((i0 + 0.002) if at_start else (i1 - 0.002))
+                tdir = u if at_start else -u
+                self._glazed_panel(hinge, nl * side, tdir, 0.02, 0.02 + lw, 0.0, T, lz0, lz1, self.LEAF_STILE, out, plain_stile=True)
+            self._leaves_open.add((room.level["id"], op["id"]))
+        else:
+            for i in range(count):
+                w0 = i0 + 0.002 + i * lw
+                self._glazed_panel(a, u, n, w0, w0 + lw - 0.003, -T / 2, T / 2, lz0, lz1, self.LEAF_STILE, out, plain_stile=True)
 
     # ---- beams and columns standing in the room
     def structure(self, room, col):
@@ -1227,7 +1735,7 @@ class Interior:
         pal = self.palette
         parts = {"base": [], "upper": [], "vanity": [], "wardrobe": [], "basin": [], "top": [], "ceramic": [], "seat": [], "tray": [], "steel": [],
                  "mirror": [], "glass": [], "dark": [], "ledge": [], "glow": [], "console": [], "cistern": [], "apron": [],
-                 "hood": []}
+                 "hood": [], "oven": []}
         z = room.floor_z + FLOOR_T
         handleless = self.opt(room, "cabinetry") == "handleless"
         hung = self.opt(room, "wc") == "wall-hung"
@@ -1251,8 +1759,9 @@ class Interior:
                 origin, u, n = Vector((fx["x"], fx["y"])), Vector((1, 0)), Vector((0, 1))
             else:
                 origin, u, n = Vector((fx["x"], fx["y"] + fx["d"])), Vector((1, 0)), Vector((0, -1))
-            origin = origin + n * 0.018  # clear of the painted wall
-            depth -= 0.018
+            if not fx.get("detached"):  # a counter return standing off another run (fixtureEdits) sits right against it
+                origin = origin + n * 0.018  # clear of the painted wall
+                depth -= 0.018
 
             def box(key, s0, s1, o0, o1, z0, z1, parts=parts, origin=origin, u=u, n=n):
                 parts[key].append(fbox(origin, u, n, s0, s1, o0, o1, z0, z1))
@@ -1316,6 +1825,8 @@ class Interior:
                     box("hood", -0.03, length + 0.03, 0, 0.5, cz, cz + 0.06)
                     box("glow", 0.03, length - 0.03, 0.36, 0.44, cz - 0.006, cz - 0.001)
                     box("hood", length / 2 - 0.16, length / 2 + 0.16, 0, 0.3, cz + 0.06, room.ceil_z - drop - 0.005)
+            elif kind == "wc" and self.cfg.get("toilet"):
+                self._toilet(room, fx, origin + u * (length / 2), n, z, parts, col)
             elif kind == "wc" and hung:
                 # a wall-hung pan clear of the floor, in front of a box that hides the cistern: clad in the vanity's
                 # timber with a stone shelf on top, so it reads as a fitting against the stone walls, not part of them
@@ -1345,9 +1856,10 @@ class Interior:
             elif kind == "shower" and rain:
                 # a flush tray, a rain head on an arm from the wall, a valve plate, frameless glass, and a lit niche
                 box("tray", 0, length, 0, depth, z - 0.004, z + 0.008)
-                box("steel", length / 2 - 0.012, length / 2 + 0.012, 0.0, 0.32, z + 2.12, z + 2.14)
-                box("steel", length / 2 - 0.13, length / 2 + 0.13, 0.19, 0.45, z + 2.1, z + 2.112)
-                box("steel", length / 2 - 0.06, length / 2 + 0.06, 0.0, 0.01, z + 1.0, z + 1.12)
+                f = room.spec.get("showerFurring", 0.0)  # the wall built out behind (tiledBlocks): the fittings stand off it
+                box("steel", length / 2 - 0.012, length / 2 + 0.012, f, f + 0.32, z + 2.12, z + 2.14)
+                box("steel", length / 2 - 0.13, length / 2 + 0.13, f + 0.19, f + 0.45, z + 2.1, z + 2.112)
+                box("steel", length / 2 - 0.06, length / 2 + 0.06, f, f + 0.01, z + 1.0, z + 1.12)
                 box("glass", 0, 0.01, 0, depth, z + 0.008, z + 2.0)
                 box("glass", 0, length, depth - 0.01, depth, z + 0.008, z + 2.0)
                 if room.spec.get("niche", True) and length > 1.0:
@@ -1403,6 +1915,30 @@ class Interior:
                 for hx in (cx - 0.17, cx + 0.17):  # a cross handle either side
                     box("steel", hx - 0.035, hx + 0.035, 0, 0.03, top + 0.108, top + 0.116)
                     box("steel", hx - 0.007, hx + 0.007, 0.03, 0.055, top + 0.098, top + 0.126)
+            elif kind == "tall-units":
+                # floor-to-ceiling joinery (fixtureEdits, from the developer's kitchen drawing): a larder, two built-in
+                # ovens stacked in dark glass with a drawer under them, and a panel-fronted fridge, each in the wall units'
+                # timber with a second door above 2.2 m; push-to-open, so only the ovens carry a bar
+                top = room.ceil_z - 0.003
+                front = depth - 0.02
+                split = z + 2.2
+                box("dark", 0, length, 0.06, depth - 0.07, z, z + 0.1)  # recessed plinth
+                box("dark", 0.018, length - 0.018, 0, front - 0.018, z + 0.1, top)  # the carcass, seen in the gaps
+                for e0 in (0.0, length - 0.018):  # timber end panels, floor to ceiling, flush with the fronts
+                    box("upper", e0, e0 + 0.018, 0, front, z, top)
+                pos = 0.0
+                for name, w in fx.get("units") or [["larder", length]]:
+                    s0, s1 = pos + 0.0015, min(pos + w, length) - 0.0015
+                    pos += w
+                    if name == "ovens":
+                        box("upper", s0, s1, front - 0.018, front, z + 0.102, z + 0.778)
+                        for o0, o1 in ((z + 0.8, z + 1.38), (z + 1.402, z + 1.98)):
+                            box("oven", s0, s1, front - 0.018, front, o0, o1)
+                            box("steel", s0 + 0.05, s1 - 0.05, front, front + 0.025, o1 - 0.07, o1 - 0.056)
+                        box("upper", s0, s1, front - 0.018, front, z + 2.002, split - 0.002)
+                    else:
+                        box("upper", s0, s1, front - 0.018, front, z + 0.102, split - 0.002)
+                    box("upper", s0, s1, front - 0.018, front, split + 0.002, top - 0.002)
             elif kind == "wardrobe":
                 top = room.ceil_z - 0.03
                 front = depth - 0.05
@@ -1425,11 +1961,34 @@ class Interior:
                          ("ledge", pal.wall_tile(room.spec.get("wallTileKey", "bath")) if room.spec.get("wallTile") else pal.counter),
                          # a tub's apron is clad in the room's own slab, else the vanity's finish
                          ("apron", pal.wall_tile(room.spec.get("wallTileKey", "bath")) if room.spec.get("wallTile") else pal.vanity),
-                         ("glow", pal.led), ("console", pal.vanity), ("cistern", pal.vanity), ("hood", pal.steel)):
+                         ("glow", pal.led), ("console", pal.vanity), ("cistern", pal.vanity), ("hood", pal.steel),
+                         ("oven", None)):
             if parts[key]:
+                mat = mat or pal.oven_glass
                 solid(f"fixtures-{key}-{room.id}", parts[key], mat, col,
                       bevel={"ceramic": 0.03, "seat": 0.012, "tray": 0.002}.get(key, 0.003 if key in ("base", "upper", "vanity", "wardrobe", "top", "cistern", "apron", "hood") else 0.0),
                       role="interior")
+
+    def _toilet(self, room, fx, at, n, z, parts, col):
+        """A modelled wall-hung pan (`toilet`, off by default) straight on the finished wall, its cistern taken as built
+        into the wall: only a flush plate shows above it. The plan draws a WC a little off its wall, so the pan goes to the
+        face of the wall it backs onto rather than to the fixture's own back edge."""
+        t = self.cfg["toilet"]
+        edges = [room.edges[i] for i in self._wc_walls(room)]
+        e = min((e for e in edges if e.n.dot(n) > 0.99), key=lambda e: abs((at - e.A).dot(e.n)), default=None)
+        if e is None:
+            raise InteriorError(f"toilet: {room.id} has no wall behind {fx['id']}")
+        face = 0.011 if room.spec.get("wallTile") else 0.004  # the wall slab's face (walls()), else the paint's
+        at = at - n * ((at - e.A).dot(n) - face)
+        if not hasattr(self, "_toilet_mesh"):
+            self._toilet_mesh = model_mesh(t["model"], self.palette.ceramic)
+        obj = bpy.data.objects.new(f"toilet-{fx['id']}", self._toilet_mesh)
+        side = Vector((n.y, -n.x))  # the mesh's x: right-handed with n (its y) and up
+        obj.matrix_world = Matrix(((side.x, n.x, 0, at.x), (side.y, n.y, 0, at.y), (0, 0, 1, z + t.get("clear", 0.055)), (0, 0, 0, 1)))
+        obj["role"] = "interior"
+        col.objects.link(obj)
+        p = z + t.get("plate", 1.0)
+        parts["steel"].append(fbox(at, side, n, -0.12, 0.12, -0.002, 0.009, p, p + 0.16))
 
     @staticmethod
     def _behind(room, origin, u, length):
@@ -1474,7 +2033,7 @@ class Interior:
                     a0, a1 = (-0.03, 0.0) if end == 0.0 else (length, length + 0.03)
                     box("top", a0, a1, 0, depth, z, top1)
         behind = self._behind(room, origin, u, length)
-        if spec.get("splashback") == "slab":
+        if spec.get("splashback") == "slab" and not fx.get("detached"):
             high = z + 1.45 if upper else top1 + spec.get("splashHeight", 0.55)
             # stop under any window in the wall behind
             spans = [(0.0, length, high)]
@@ -1495,7 +2054,12 @@ class Interior:
             # wall units to the ceiling, either side of any window or door they would cover
             zb, zt = z + 1.45, room.ceil_z - 0.005
             clear = [(o0 - 0.05, o1 + 0.05) for o0, o1, _, top in behind if top > zb] + self._hobs(room, fx, origin, u, length)
-            for s0, s1 in self._gaps(length, clear, least=0.3):
+            # `upperFrom` on the fixture (fixtureEdits, off by default): the plan coordinate, along the run, where the wall
+            # units start when they carry on past the counter's start into the corner over the counter it meets
+            ax = 0 if abs(u.x) > 0.5 else 1
+            lead = max(0.0, (origin[ax] - fx["upperFrom"]) * u[ax]) if "upperFrom" in fx else 0.0
+            spans = self._gaps(length + lead, [(c0 + lead, c1 + lead) for c0, c1 in clear], least=0.3)
+            for s0, s1 in [(a - lead, b - lead) for a, b in spans]:
                 run = s1 - s0
                 box("dark", s0, s1, 0, 0.33 - 0.018, zb, zt)
                 ups = max(1, round(run / 0.5))

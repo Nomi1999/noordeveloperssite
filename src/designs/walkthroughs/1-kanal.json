@@ -103,7 +103,7 @@
         31.0
       ],
       "facing": 50,
-      "description": "The middle of the entrance hall, with the stone stair at the back and doors to the dining room, the drawing room and the powder room around it; travertine walls rise through both storeys to the gallery above.",
+      "description": "The middle of the entrance hall on its floor of pale veined slabs, with the dark marble stair at the back, glass doors in dark fluted wood frames to the dining room and the drawing room, and the powder room door; travertine walls rise through both storeys to the gallery above.",
       "links": []
     },
     {
@@ -115,7 +115,7 @@
         36.0
       ],
       "facing": 24,
-      "description": "Further into the entrance hall, looking toward the foot of the stone stair, with the gallery of the first floor overhead and the double doors of the TV lounge ahead on the left.",
+      "description": "Further into the entrance hall, looking toward the foot of the dark marble stair, with the gallery of the first floor overhead and the glass doors of the TV lounge ahead on the left.",
       "links": []
     },
     {
@@ -127,7 +127,7 @@
         41.0
       ],
       "facing": 90,
-      "description": "The back of the entrance hall, looking toward the double doors of the TV lounge, with the foot of the stone stair on the right.",
+      "description": "The back of the entrance hall, looking toward the glass doors and glass panel of the TV lounge in their dark fluted wood frame, with the foot of the marble stair on the right.",
       "links": []
     },
     {
@@ -139,7 +139,7 @@
         45.81
       ],
       "facing": 90,
-      "description": "In the double doors between the entrance hall and the TV lounge, looking down the length of the lounge toward its far end.",
+      "description": "In the glass doors between the entrance hall and the TV lounge, looking down the length of the lounge toward its far end.",
       "links": []
     },
     {
@@ -151,7 +151,7 @@
         32.6
       ],
       "facing": 180,
-      "description": "In the double doors of the dining room, looking across the room toward the tall window on the left side of the house.",
+      "description": "In the glass doors of the dining room, looking across the room toward the tall window on the left side of the house.",
       "links": []
     },
     {
@@ -163,7 +163,7 @@
         31.0
       ],
       "facing": 0,
-      "description": "Between the dining room and the drawing room, looking across the hall to the tall double doors of the drawing room.",
+      "description": "Between the dining room and the drawing room, looking across the hall to the glass doors and glass panels of the drawing room, framed in dark fluted wood.",
       "links": []
     },
     {
@@ -175,7 +175,7 @@
         31.3
       ],
       "facing": 0,
-      "description": "In the double doors of the drawing room, looking across the room toward its travertine walls and the tall window on the street side.",
+      "description": "In the glass doors of the drawing room, looking across the room toward its travertine walls and the tall window on the street side.",
       "links": []
     },
     {
@@ -199,7 +199,7 @@
         21.99
       ],
       "facing": 270,
-      "description": "In the door of the powder room, looking at the wall-hung WC and the backlit mirror in dark veined stone.",
+      "description": "In the door of the powder room, lined in grey stone, looking at the wall-hung WC against a warm beige slab and the backlit mirror.",
       "links": []
     },
     {
@@ -211,7 +211,7 @@
         37.9
       ],
       "facing": 21,
-      "description": "Crossing the hall toward the foot of the stone stair, which rises along the back wall under the open gallery.",
+      "description": "Crossing the hall toward the foot of the marble stair, which rises along the back wall under the open gallery.",
       "links": []
     },
     {
@@ -224,7 +224,7 @@
         39.35
       ],
       "facing": 0,
-      "description": "The back of the hall at the foot of the stone stair, with its glass balustrade, under the open gallery of the first floor.",
+      "description": "The back of the hall at the foot of the stair, with its dark brown marble treads and glass balustrade, under the open gallery of the first floor.",
       "links": [
         {
           "to": "stair-landing",
@@ -241,7 +241,7 @@
         42.2
       ],
       "facing": 0,
-      "description": "Walking along the back of the hall toward the door of the electrical room, with the first flight of the stone stair rising on the right.",
+      "description": "Walking along the back of the hall toward the door of the electrical room, with the first flight of the marble stair rising on the right.",
       "links": []
     },
     {
@@ -265,7 +265,7 @@
         43.2
       ],
       "facing": 5,
-      "description": "Under the second flight of the stone stair, looking toward the low door of the electrical room.",
+      "description": "Under the second flight of the marble stair, looking toward the low door of the electrical room.",
       "links": []
     },
     {
@@ -361,7 +361,7 @@
         47.6
       ],
       "facing": 180,
-      "description": "The kitchen: handleless greige and oak cabinetry, a stone counter with a waterfall end and a full-height slab splashback.",
+      "description": "The kitchen: handleless greige and oak cabinetry, a stone counter with a waterfall end, oak wall units either side of a slim dark hood over the hob, and a floor-to-ceiling oak bank with the ovens and the fridge.",
       "links": []
     },
     {
@@ -373,7 +373,7 @@
         50.6
       ],
       "facing": 0,
-      "description": "In the kitchen, looking toward the double doors to the TV lounge, with the door of the raw kitchen on the left.",
+      "description": "In the kitchen, looking toward the sliding glass door to the TV lounge, with the door of the raw kitchen on the left.",
       "links": []
     },
     {
@@ -382,10 +382,10 @@
       "level": "ground",
       "at": [
         17.66,
-        50.1
+        48.6
       ],
       "facing": 0,
-      "description": "In the double doors between the kitchen and the TV lounge, looking into the lounge.",
+      "description": "In the sliding glass door between the kitchen and the TV lounge, looking into the lounge.",
       "links": []
     },
     {
@@ -433,7 +433,7 @@
         55.0
       ],
       "facing": 90,
-      "description": "The TV lounge, with a wall of tight-fluted smoked oak and doors to the kitchen and the bedroom wing.",
+      "description": "The TV lounge, with a wall of tight-fluted smoked oak, a sliding glass door to the kitchen and doors to the bedroom wing.",
       "links": []
     },
     {
@@ -469,7 +469,7 @@
         50.8
       ],
       "facing": 0,
-      "description": "In the TV lounge just beyond the kitchen doors, looking across the lounge toward its large window ahead.",
+      "description": "In the TV lounge just beyond the kitchen's sliding glass door, looking across the lounge toward its large window ahead.",
       "links": []
     },
     {
@@ -578,7 +578,7 @@
         69.39
       ],
       "facing": 270,
-      "description": "In the door of bedroom 1's bath, looking into the room of warm grey stone, with its wardrobe and basin.",
+      "description": "In the door of bedroom 1's bath, looking into the room of pale limestone, with its wardrobe and basin.",
       "links": []
     },
     {
@@ -590,7 +590,7 @@
         65.2
       ],
       "facing": 180,
-      "description": "Bedroom 1's bath in warm grey stone slabs floor to ceiling, with a wall-hung WC, a rain shower and a lit niche.",
+      "description": "Bedroom 1's bath in pale limestone slabs floor to ceiling, with a wall-hung WC, a rain shower and a lit niche.",
       "links": []
     },
     {
@@ -651,7 +651,7 @@
         69.6
       ],
       "facing": 0,
-      "description": "Bedroom 2's dressing room, lined with handleless oak wardrobes.",
+      "description": "Bedroom 2's dressing room, lined with handleless oak wardrobes, with dark grey stone on the wall beside the bath.",
       "links": []
     },
     {
@@ -663,7 +663,7 @@
         75.8
       ],
       "facing": 90,
-      "description": "Bedroom 2's bath, opening off the dressing room.",
+      "description": "Bedroom 2's bath in dark grey stone, opening off the dressing room: a stone bench under a tall niche, lit niches in the shower, and a vanity set between two piers against a woven khaki tile wall.",
       "links": []
     },
     {
@@ -711,7 +711,7 @@
         27.8
       ],
       "facing": 270,
-      "description": "The drawing room: a travertine feature wall, linear light slots in a floating ceiling, and pale honed stone underfoot.",
+      "description": "The drawing room: a travertine feature wall, linear light slots in a floating ceiling, and a floor of pale veined slabs.",
       "links": []
     },
     {
@@ -835,7 +835,7 @@
         45.81
       ],
       "facing": 90,
-      "description": "In the double doors between the gallery and the family lounge, looking down the lounge toward the wide terrace door on the right.",
+      "description": "In the glass double doors between the gallery and the family lounge, looking down the lounge toward the wide terrace door on the right.",
       "links": []
     },
     {
@@ -968,7 +968,7 @@
         30.4
       ],
       "facing": 0,
-      "description": "The study, panelled wall to wall in natural oak.",
+      "description": "The study, panelled wall to wall in natural oak over a grey stone floor.",
       "links": []
     },
     {
@@ -1065,7 +1065,7 @@
         38.5
       ],
       "facing": 180,
-      "description": "Bedroom 3, with an oak headboard wall.",
+      "description": "Bedroom 3, with an oak headboard wall over a pale grey stone floor.",
       "links": []
     },
     {
@@ -1376,7 +1376,7 @@
         74.6
       ],
       "facing": 90,
-      "description": "The master bedroom, with an oak-panelled wall and a concealed light line.",
+      "description": "The master bedroom, with an oak-panelled wall, a concealed light line and a pale grey stone floor.",
       "links": []
     },
     {
@@ -1437,7 +1437,7 @@
         77.8
       ],
       "facing": 90,
-      "description": "Bedroom 4, with an oak headboard wall.",
+      "description": "Bedroom 4, with an oak headboard wall over a pale grey stone floor.",
       "links": []
     },
     {

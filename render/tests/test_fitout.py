@@ -89,12 +89,20 @@ class WallUnitsClearWindows(unittest.TestCase):
 
 
 class Hood(unittest.TestCase):
-    def test_only_the_two_kanal_kitchen_has_one(self):
-        for slug in OTHERS:
+    def test_only_the_kanal_kitchens_have_one(self):
+        for slug in ("5-marla", "10-marla"):
             cfg = config(slug)
             specs = list(cfg["roomTypes"].values()) + list(cfg.get("rooms", {}).values())
             self.assertFalse(any(s.get("hood") for s in specs), slug)
-        self.assertTrue(config("2-kanal")["roomTypes"]["kitchen"].get("hood"))
+        for slug in ("1-kanal", "2-kanal"):
+            cfg = config(slug)
+            self.assertTrue(cfg["roomTypes"]["kitchen"].get("hood"), slug)
+            others = [k for k, s in cfg["roomTypes"].items() if k != "kitchen"] + list(cfg.get("rooms", {}))
+            self.assertFalse([k for k in others if ({**cfg["roomTypes"], **cfg.get("rooms", {})}[k]).get("hood")], slug)
+
+    def test_the_one_kanal_hob_wall_carries_the_wall_units(self):
+        k = config("1-kanal")["roomTypes"]["kitchen"]
+        self.assertEqual(k["uppers"], ["k-counter-rear"])  # none on the window wall, at the maintainer's request
 
     def test_the_hob_leaves_a_gap_in_the_island_units(self):
         k = level(loader.load("2-kanal"), "ground")

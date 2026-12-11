@@ -42,8 +42,17 @@ class Scene:
         hide_boundary(design, shot.get("hideBoundary", []))
         if shot.get("interior"):
             from . import fixups, interior
-            if interior.load_config(slug).get("clearColumns"):
+            icfg = interior.load_config(slug)
+            if icfg.get("clearColumns"):
                 print(f"walkthrough: windows trimmed clear of columns: {fixups.clear_columns(design)}")
+            if icfg.get("glazedDoors"):  # glass doors and side panels: the wall comes out before anything is built
+                print(f"walkthrough: glazed doors: {sorted(fixups.glaze_doors(design, icfg['glazedDoors']))}")
+            if icfg.get("slidingDoors"):  # sliding glass doors in widened openings
+                print(f"walkthrough: sliding doors: {fixups.slide_doors(design, icfg['slidingDoors'])}")
+            if (icfg.get("roomDoors") or {}).get("outside"):  # outside doors to the room doors' design
+                print(f"walkthrough: outside room doors: {fixups.outside_room_doors(design, icfg['roomDoors']['outside'])}")
+            if icfg.get("fixtureEdits"):  # render-only fittings from the developer's drawings
+                print(f"walkthrough: fixtures: {fixups.edit_fixtures(design, icfg['fixtureEdits'])}")
         assets.check_all()
         clear()
         root = collection("noor")

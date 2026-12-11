@@ -50,6 +50,19 @@ def openings_behind(openings, origin, u, length, reach):
     return out
 
 
+def facing(fx):
+    """Which way a wall-backed fixture faces, as fixtures() in interior.py lays it out from its `back`: the unit normal
+    from its back wall into the room, and a point on its back edge."""
+    x, y, w, d, back = fx["x"], fx["y"], fx["w"], fx["d"], fx["back"]
+    if back == "left":
+        return (1.0, 0.0), (x, y)
+    if back == "right":
+        return (-1.0, 0.0), (x + w, y)
+    if back == "front":
+        return (0.0, 1.0), (x, y)
+    return (0.0, -1.0), (x, y + d)
+
+
 def counter_line(fx):
     """A counter fixture's back edge as (origin, u, length, depth), as fixtures() lays it out (before the 18 mm
     offset off the wall): `u` runs along the wall, the fixture's depth is away from it."""

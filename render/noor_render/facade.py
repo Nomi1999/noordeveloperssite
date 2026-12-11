@@ -120,7 +120,7 @@ def build(design, root):
                 if room:
                     _backplate(backplate_verts, backplate_faces, a, u, n, width, op, room, level)
                     lit_rooms[(li, room["id"])] = (room, level)
-            elif op["type"] in SOLID_DOORS:
+            elif op["type"] in SOLID_DOORS and not op.get("roomDoor"):  # the interior builds a roomDoor's leaf itself
                 leaves_n = 2 if op["type"] == "double-door" else 1
                 lw = (width - 2 * FRAME) / leaves_n
                 for i in range(leaves_n):

@@ -14,7 +14,7 @@ The 1 Kanal walkthrough (archived change `2026-11-10-add-1-kanal-walkthrough`) u
 
 ## Decisions (maintainer, 2026-12-10, second round)
 
-Sources: `textures/1-kanal-house/door.jpeg`, `floor-tiles/bathroom1_tile.png`, `floor-tiles/bath2_tiles.png` (plan and elevations A, B, C), and `kitchen.png`.
+Sources: `textures/1-kanal-house/door.jpeg`, `floor-tiles/bathroom1_tile.png`, `floor-tiles/bath2_tiles.png` (plan and elevations A, B, C), and `drawings/kitchen.png`.
 
 - **Room doors:** every hinged inside door on both floors follows the developer's photo: dark smoked oak with vertical plank grooves, a fluted band, two recessed panels and a satin steel lever, in a dark frame. The door runs to the 8 ft head with plaster above, so there is no over-panel. The glass doors and the **main entrance stay as they are**. The hinged outside doors that are not glass (`raw-door`, `wr-door` and the first-floor `terrace-door`) follow the same design, shut in the facade's metal frame (`roomDoors.outside`); only the walkthrough changes, not the exterior renders.
 - **Bath 1 (ground):** the pale limestone (120×300 cm) goes on the floor and every wall.

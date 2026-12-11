@@ -28,3 +28,8 @@ review/
 render/assets/
 render/out/
 __pycache__/
+
+# supplied source files: tile photos, drawings and 3D models, kept on this computer only
+# (the cleaned textures and models the renderer uses are in render/textures/ and render/models/)
+/textures/
+/3d model assets/

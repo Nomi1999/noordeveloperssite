@@ -364,7 +364,8 @@ export default defineDesign({
         room("dress2", "Dress", "dressing", rect([39.2, 64.45], [48.15, 73.1]), { attachedTo: "bed2" }),
         room("bath2", "Bath 2", "bathroom", rect([39.2, 73.1], [47.25, 84.2]), { attachedTo: "dress2" }),
         room("electrical", "Electrical", "other", rect([46.4, 41.7], [50.55, 45.75]), { unlabelled: true }),
-        room("washroom", "Washroom", "powder-room", rect([46.4, 37.05], [50.55, 41.7]), { unlabelled: true }),
+        // For the servant: its only door opens to the side lane
+        room("washroom", "Washroom", "washroom", rect([46.4, 37.05], [50.55, 41.7]), { unlabelled: true }),
       ],
       fixtures: [
         fixture("k-counter-side", "counter", [4.1, 44.2], [2, 9.8], "left"),

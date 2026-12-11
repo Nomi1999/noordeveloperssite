@@ -20,7 +20,7 @@ export function kindLabel(kind: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The key facts panel on a design page */
+/** A design's key facts, as on the home page */
 export function keyFacts({ facts }: DesignEntry): Fact[] {
   const list: Fact[] = [
     { label: "Plot", value: facts.plot.size, detail: plotDimensions(facts.plot) },
@@ -33,6 +33,27 @@ export function keyFacts({ facts }: DesignEntry): Fact[] {
   if (facts.shops > 0) list.push({ label: "Shops", value: String(facts.shops) });
   if (facts.officeArea > 0) list.push({ label: "Office area", value: sqft(facts.officeArea) });
   return list;
+}
+
+/** Designs whose page says which bathrooms are which, instead of giving one total */
+const BATHROOM_SPLIT = new Set(["1-kanal"]);
+
+/** The key facts panel on a design's own page */
+export function pageFacts(entry: DesignEntry): Fact[] {
+  const list = keyFacts(entry);
+  if (!BATHROOM_SPLIT.has(entry.design.slug)) return list;
+  const { roomCounts } = entry.facts;
+  const powder = roomCounts["powder-room"] ?? 0;
+  const servant = roomCounts.washroom ?? 0;
+  return list.map((fact) => {
+    if (fact.label === "Bedrooms") return { ...fact, detail: "with attached bathrooms" };
+    if (fact.label !== "Bathrooms") return fact;
+    return {
+      label: powder === 1 ? "Powder washroom" : "Powder washrooms",
+      value: String(powder),
+      ...(servant > 0 ? { detail: `(plus ${count(servant, "servant washroom")})` } : {}),
+    };
+  });
 }
 
 /** Two or three short facts for a design card, e.g. "5 bedrooms" */

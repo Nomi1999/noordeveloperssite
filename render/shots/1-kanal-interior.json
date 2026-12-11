@@ -169,6 +169,10 @@
       "ceiling": "slots", "floor": "powder-grey", "slotSpacing": 0, "downlightSpacing": 1.0, "downlightRadius": 0.035,
       "spotRadius": 0.12, "wallTile": "full", "wallTileKey": "powder-grey", "wallTileBehindWc": "powder-beige", "backlitMirror": true
     },
+    "washroom": {
+      "ceiling": "slots", "floor": "powder-grey", "slotSpacing": 0, "downlightSpacing": 1.0, "downlightRadius": 0.035,
+      "spotRadius": 0.12, "wallTile": "full", "wallTileKey": "powder-grey", "wallTileBehindWc": "powder-beige", "backlitMirror": true
+    },
     "other": { "ceiling": "slots", "floor": "stone", "downlightSpacing": 2.0, "downlightRadius": 0.035, "door": "wall" },
     "terrace": { "finish": "exterior", "ceiling": "none" }
   },

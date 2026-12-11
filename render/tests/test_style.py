@@ -55,7 +55,7 @@ class FiveMarlaUnchanged(unittest.TestCase):
 class OneKanalStyle(unittest.TestCase):
     cfg = config("1-kanal")
     types = {"stair-hall", "drawing", "powder-room", "dining", "kitchen", "corridor", "tv-lounge", "back-kitchen", "bathroom",
-             "bedroom", "dressing", "other", "master-bedroom", "family-lounge", "study", "terrace"}
+             "bedroom", "dressing", "other", "master-bedroom", "family-lounge", "study", "terrace", "washroom"}
 
     def test_every_room_type_has_an_entry(self):
         self.assertEqual(self.types - set(self.cfg["roomTypes"]), set())

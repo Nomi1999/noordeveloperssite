@@ -23,7 +23,7 @@ Shows Noor Developers' concept designs, with renders, facts and floor plans, as 
 Each design SHALL have a page at `/designs/<slug>/` with:
 - a large lead render;
 - a gallery of its other renders;
-- a key facts panel computed from design data (plot size, covered area, storeys, plus bedrooms and bathrooms for houses);
+- a key facts panel computed from design data (plot size, covered area, storeys, plus bedrooms and bathrooms for houses); the 1 Kanal's panel SHALL give, in place of the bathroom total, its bedrooms with attached bathrooms, its powder washroom and, in small brackets, its servant washroom, which is mentioned nowhere else;
 - floor plans for every level;
 - the fully finished checklist;
 - a call-to-action section.

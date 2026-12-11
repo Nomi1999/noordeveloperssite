@@ -2887,7 +2887,7 @@
         {
           "id": "washroom",
           "name": "Washroom",
-          "type": "powder-room",
+          "type": "washroom",
           "outline": [
             [
               46.4,
@@ -19524,13 +19524,13 @@
     "coveredArea": 5295.8831,
     "bedrooms": 5,
     "bedroomsWithAttachedBath": 5,
-    "bathrooms": 7,
+    "bathrooms": 6,
     "shops": 0,
     "officeArea": 0,
     "roomCounts": {
       "stair-hall": 2,
       "drawing": 1,
-      "powder-room": 2,
+      "powder-room": 1,
       "dining": 1,
       "kitchen": 1,
       "corridor": 7,
@@ -19540,6 +19540,7 @@
       "bedroom": 4,
       "dressing": 2,
       "other": 2,
+      "washroom": 1,
       "master-bedroom": 1,
       "family-lounge": 1,
       "study": 1,

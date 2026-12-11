@@ -100,6 +100,12 @@ describe("1 Kanal house", () => {
     expect(facts.bedroomsWithAttachedBath).toBe(5);
   });
 
+  it("has one powder room, and a servant washroom left out of the bathroom count", () => {
+    expect(facts.roomCounts["powder-room"]).toBe(1);
+    expect(facts.roomCounts.washroom).toBe(1);
+    expect(facts.bathrooms).toBe(6);
+  });
+
   it("has every room of its program, with no service rooms", () => {
     for (const type of ["drawing", "powder-room", "dining", "tv-lounge", "kitchen", "back-kitchen", "family-lounge", "study", "master-bedroom"]) {
       expect(has("1-kanal", type), type).toBe(true);

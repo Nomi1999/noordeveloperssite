@@ -18,7 +18,7 @@ import Gallery from "../../components/designs/Gallery.astro";
 import LevelSwitcher from "../../components/designs/LevelSwitcher.astro";
 import Walkthrough from "../../components/designs/Walkthrough.astro";
 import { designs, type DesignEntry } from "../../designs/index.ts";
-import { cardFacts, keyFacts, kindLabel } from "../../designs/display.ts";
+import { cardFacts, kindLabel, pageFacts } from "../../designs/display.ts";
 import { getRenders } from "../../designs/renders.ts";
 import { getWalkthrough } from "../../designs/walkthroughs.ts";
 import { walkthroughCopy } from "../../content/walkthrough.ts";
@@ -88,7 +88,7 @@ const total = n(sections);
         </div>
         <div class="overview__facts">
           <h3 class="overview__facts-title label">Key facts</h3>
-          <FactsList facts={keyFacts(entry)} />
+          <FactsList facts={pageFacts(entry)} />
           <p class="dim overview__note">Areas are covered areas on wall centrelines, from the design drawings.</p>
         </div>
       </div>

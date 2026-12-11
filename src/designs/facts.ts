@@ -20,6 +20,7 @@ export interface DesignFacts {
   bedrooms: number;
   /** Bedrooms with a bathroom attached directly or through a dressing */
   bedroomsWithAttachedBath: number;
+  /** Bathrooms and powder rooms. A `washroom` is entered from outside the house, so it is not counted */
   bathrooms: number;
   shops: number;
   officeArea: number;
@@ -37,7 +38,8 @@ export interface DesignFacts {
 }
 
 const BEDROOM: RoomTypeName[] = ["master-bedroom", "bedroom"];
-const BATHROOM: RoomTypeName[] = ["bathroom", "powder-room", "washroom"];
+const BATHROOM: RoomTypeName[] = ["bathroom", "powder-room"];
+const WASHROOM: RoomTypeName[] = [...BATHROOM, "washroom"];
 
 export function computeFacts(design: Design): DesignFacts {
   const floors = design.levels.filter((l) => l.kind === "floor");
@@ -119,7 +121,7 @@ export function computeFacts(design: Design): DesignFacts {
       tanks: roofLevels.reduce((sum, l) => sum + l.tanks.length, 0),
       machineRoom: roofLevels.some((l) => has(["machine-room"], l)),
     },
-    levelsWithWashrooms: floors.filter((l) => has(BATHROOM, l)).length,
+    levelsWithWashrooms: floors.filter((l) => has(WASHROOM, l)).length,
     levelsWithLift: floors.filter((l) => has(["lift"], l)).length,
   };
 }

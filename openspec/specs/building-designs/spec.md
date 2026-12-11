@@ -56,7 +56,7 @@ The build SHALL fail with a message naming the design, level and element when a 
 - **THEN** a warning names the room
 
 ### Requirement: Derived facts
-Covered area per level and in total, number of storeys, bedrooms and bathrooms SHALL be computed from the design data, along with counts and areas of any other room types a design contains.
+Covered area per level and in total, number of storeys, bedrooms and bathrooms SHALL be computed from the design data, along with counts and areas of any other room types a design contains. A room of type washroom, entered only from outside the house, SHALL NOT count as a bathroom.
 
 #### Scenario: Adding a bedroom
 - **WHEN** a room of type bedroom is added to a design

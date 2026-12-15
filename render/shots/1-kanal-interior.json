@@ -7,7 +7,7 @@
     "doors": "flush",
     "skirting": "shadow-gap",
     "balustrade": "glass",
-    "stairRails": "all",
+    "stairRails": "glass",
     "cabinetry": "handleless",
     "wc": "wall-hung",
     "vanityStyle": "floating",
@@ -77,6 +77,9 @@
         "vein": [0.2, 0.18, 0.155], "veinStrength": 0.35
       },
       "oak": { "kind": "wood", "a": [0.12, 0.075, 0.04], "b": [0.15, 0.095, 0.052], "size": [2.2, 0.24], "rough": 0.34 },
+      "walnut": { "kind": "wood", "a": [0.058, 0.037, 0.022], "b": [0.085, 0.055, 0.033], "size": [2.2, 0.24], "rough": 0.34 },
+      "onyx-dark": {"kind": "image", "file": "1-kanal/onyx-dark.jpg", "size": [1.2, 3.0], "offset": false, "flip": true, "grout": [0.02, 0.019, 0.018], "groutSize": 0.002, "rough": 0.16, "gain": 1.5},
+      "deserta-beige": {"kind": "image", "file": "1-kanal/deserta-beige.jpg", "size": [1.2, 2.7], "texSize": [0.96, 1.6], "offset": true, "flip": true, "grout": [0.2, 0.175, 0.15], "groutSize": 0.002, "rough": 0.3, "gain": 0.72},
       "bath-warm": {
         "a": [0.1, 0.092, 0.084], "b": [0.11, 0.1, 0.092], "grout": [0.07, 0.064, 0.058], "size": [1.2, 0.6], "rough": 0.25,
         "vein": [0.22, 0.2, 0.18], "veinStrength": 0.3
@@ -99,6 +102,10 @@
     "limestone-pale": {"kind": "image", "file": "1-kanal/limestone-pale.jpg", "size": [1.2, 3.0], "offset": false, "flip": true, "grout": [0.3, 0.29, 0.27], "groutSize": 0.002, "rough": 0.2, "gain": 0.62},
     "slate-grey": {"kind": "image", "file": "1-kanal/slate-grey.jpg", "size": [1.2, 2.7], "offset": false, "flip": true, "grout": [0.07, 0.066, 0.06], "groutSize": 0.002, "rough": 0.3, "gain": 0.5},
     "khaki-weave": {"kind": "image", "file": "1-kanal/khaki-weave.jpg", "size": [1.2, 2.7], "texSize": [1.15, 0.64], "offset": true, "flip": true, "grout": [0.12, 0.1, 0.085], "groutSize": 0.002, "rough": 0.5, "gain": [0.36, 0.3, 0.27]},
+    "onyx-dark": {"kind": "image", "file": "1-kanal/onyx-dark.jpg", "size": [1.2, 3.0], "origin": [0, 4.1148], "offset": false, "flip": true, "grout": [0.02, 0.019, 0.018], "groutSize": 0.002, "rough": 0.14, "gain": 1.5},
+    "marble-gold": {"kind": "image", "file": "1-kanal/marble-gold.jpg", "size": [1.2, 2.7], "origin": [0, 4.1148], "offset": false, "flip": true, "grout": [0.26, 0.25, 0.23], "groutSize": 0.002, "rough": 0.12, "gain": 0.95},
+    "deserta-beige": {"kind": "image", "file": "1-kanal/deserta-beige.jpg", "size": [1.2, 2.7], "texSize": [0.96, 1.6], "origin": [0, 4.1148], "offset": true, "flip": true, "grout": [0.2, 0.175, 0.15], "groutSize": 0.002, "rough": 0.3, "gain": 0.8},
+    "rust-copper": {"kind": "image", "file": "1-kanal/rust-copper.jpg", "size": [1.2, 2.7], "origin": [8.2601, 4.1148], "offset": false, "flip": true, "grout": [0.05, 0.035, 0.028], "groutSize": 0.002, "rough": 0.38, "gain": 0.75},
     "warm-slab": {
       "a": [0.24, 0.225, 0.205], "b": [0.27, 0.25, 0.23], "grout": [0.18, 0.17, 0.155], "size": [1.2, 2.6], "rough": 0.2,
       "vein": [0.12, 0.11, 0.1], "veinStrength": 0.35
@@ -141,12 +148,10 @@
       "consoles": ["electronics-counter"]
     },
     "master-bedroom": {
-      "ceiling": "slots", "floor": "oak", "downlightSpacing": 2.4, "downlightRadius": 0.035,
-      "featureWall": "auto", "featureKind": "oak-panel", "featureAll": true
+      "ceiling": "slots", "floor": "oak", "downlightSpacing": 2.4, "downlightRadius": 0.035
     },
     "bedroom": {
-      "ceiling": "slots", "floor": "oak", "downlightSpacing": 2.4, "downlightRadius": 0.035,
-      "featureWall": "auto", "featureKind": "oak-panel", "featureSpan": 3.2
+      "ceiling": "slots", "floor": "oak", "downlightSpacing": 2.4, "downlightRadius": 0.035
     },
     "dressing": { "ceiling": "slots", "floor": "oak", "slotSpacing": 1.2, "downlightSpacing": 0 },
     "study": {
@@ -173,6 +178,7 @@
       "ceiling": "slots", "floor": "powder-grey", "slotSpacing": 0, "downlightSpacing": 1.0, "downlightRadius": 0.035,
       "spotRadius": 0.12, "wallTile": "full", "wallTileKey": "powder-grey", "wallTileBehindWc": "powder-beige", "backlitMirror": true
     },
+    "store": { "ceiling": "slots", "floor": "zenquartz", "slotSpacing": 0, "downlightSpacing": 1.2, "downlightRadius": 0.035 },
     "other": { "ceiling": "slots", "floor": "stone", "downlightSpacing": 2.0, "downlightRadius": 0.035, "door": "wall" },
     "terrace": { "finish": "exterior", "ceiling": "none" }
   },
@@ -191,7 +197,8 @@
     "first/passage": { "floor": "zenquartz" },
     "first/passage-side": { "floor": "zenquartz" },
     "first/pier-link": { "floor": "zenquartz" },
-    "first/pier": { "floor": "zenquartz" },
+    "ground/bed1": { "floor": "walnut" },
+    "ground/bed2": { "floor": "walnut" },
     "first/bed3": { "floor": "bedroom-grey" },
     "first/dress3": { "floor": "bedroom-grey" },
     "first/bed4": { "floor": "bedroom-grey" },
@@ -199,42 +206,60 @@
     "ground/bath1": {"floor": "limestone-pale", "wallTileKey": "limestone-pale"},
     "ground/bath2": {
       "floor": "slate-grey", "wallTileKey": "slate-grey", "niche": false, "showerFurring": 0.0762,
-      "wallTileZones": [{"box": [14.2037, 22.4028, 14.5085, 24.1859], "key": "khaki-weave", "base": ["slate-grey", 0.3048]}],
+      "wallTileZones": [{"wall": "rear", "key": "khaki-weave"}, {"box": [14.2037, 22.4028, 14.5085, 24.1859], "key": "khaki-weave", "base": ["slate-grey", 0.3048]}],
       "tiledBlocks": [
         {"wall": "right", "along": [22.2809, 22.4333], "depth": 0.6706, "key": "slate-grey"},
         {"wall": "right", "along": [24.1554, 24.3078], "depth": 0.6706, "key": "slate-grey"},
-        {"wall": "rear", "along": [13.082, 14.3439], "depth": 0.0762, "z": [0, 1.2192], "key": "slate-grey"},
-        {"wall": "rear", "along": [13.082, 14.3439], "depth": 0.0762, "z": [1.6764, null], "key": "slate-grey"},
-        {"wall": "rear", "along": [13.082, 13.1521], "depth": 0.0762, "z": [1.2192, 1.6764], "key": "slate-grey"},
-        {"wall": "rear", "along": [13.4569, 13.9629], "depth": 0.0762, "z": [1.2192, 1.6764], "key": "slate-grey"},
-        {"wall": "rear", "along": [14.2677, 14.3439], "depth": 0.0762, "z": [1.2192, 1.6764], "key": "slate-grey"},
+        {"wall": "rear", "along": [13.082, 14.3439], "depth": 0.0762, "z": [0, 1.2192], "key": "khaki-weave"},
+        {"wall": "rear", "along": [13.082, 14.3439], "depth": 0.0762, "z": [1.6764, null], "key": "khaki-weave"},
+        {"wall": "rear", "along": [13.082, 13.1521], "depth": 0.0762, "z": [1.2192, 1.6764], "key": "khaki-weave"},
+        {"wall": "rear", "along": [13.4569, 13.9629], "depth": 0.0762, "z": [1.2192, 1.6764], "key": "khaki-weave"},
+        {"wall": "rear", "along": [14.2677, 14.3439], "depth": 0.0762, "z": [1.2192, 1.6764], "key": "khaki-weave"},
         {"wall": "rear", "along": [13.1674, 13.4417], "o": [0.01, 0.06620000000000001], "z": [1.6643999999999999, 1.6723999999999999], "led": true},
         {"wall": "rear", "along": [13.9781, 14.2524], "o": [0.01, 0.06620000000000001], "z": [1.6643999999999999, 1.6723999999999999], "led": true},
-        {"wall": "left", "along": [22.2809, 22.7046], "depth": 0.0762, "key": "slate-grey"},
-        {"wall": "left", "along": [23.619, 25.5514], "depth": 0.0762, "key": "slate-grey"},
-        {"wall": "left", "along": [22.7046, 23.619], "depth": 0.3505, "z": [0, 0.4572], "key": "slate-grey", "cap": "slate-grey"}
+        {"wall": "left", "along": [22.2809, 22.7046], "depth": 0.1778, "key": "slate-grey"},
+        {"wall": "left", "along": [23.619, 25.5514], "depth": 0.1778, "key": "slate-grey"},
+        {"wall": "left", "along": [22.7046, 23.619], "depth": 0.1778, "z": [0, 0.4572], "key": "slate-grey", "cap": "slate-grey"},
+        {"wall": "left", "along": [22.7046, 23.619], "depth": 0.1778, "z": [2.2352, null], "key": "slate-grey"},
+        {"wall": "left", "along": [22.7046, 23.619], "depth": 0.165, "z": [0.8792, 0.9092], "key": "slate-grey", "cap": "slate-grey"},
+        {"wall": "left", "along": [22.7046, 23.619], "depth": 0.165, "z": [1.3312, 1.3612], "key": "slate-grey", "cap": "slate-grey"},
+        {"wall": "left", "along": [22.7046, 23.619], "depth": 0.165, "z": [1.7832, 1.8132], "key": "slate-grey", "cap": "slate-grey"},
+        {"wall": "left", "along": [22.7246, 23.599], "o": [0.02, 0.05], "z": [2.2232, 2.2312], "led": true}
       ]
     },
-    "ground/dress2": {"wallTileZones": [{"box": [11.8872, 19.6291, 12.0701, 22.2961], "key": "slate-grey"}]},
+    "ground/dress2": {"floor": "walnut", "wallTileZones": [{"box": [11.8872, 19.6291, 12.0701, 22.2961], "key": "slate-grey"}]},
     "ground/washroom": { "ceilingHeight": 1.82 },
-    "first/master-bath": { "floor": "bath-dark", "wallTileKey": "dark-slab", "backlitMirror": true }
+    "first/master-bath": { "floor": "onyx-dark", "wallTileKey": "onyx-dark", "backlitMirror": true, "slotSpacing": 1.4, "spotRadius": 0.2 },
+    "first/bath3": { "wallTileKey": "marble-gold", "tileInnerWalls": ["shower-wall"] },
+    "first/bath5": {
+      "floor": "deserta-beige", "wallTileKey": "deserta-beige", "tileInnerWalls": ["shower-stub"], "clearCladding": true,
+      "wallTileZones": [{"wall": "left", "key": "rust-copper"}]
+    }
   },
   "glazedDoors": {
     "ground/lounge-door": { "door": 1.524, "sidelights": { "start": "post", "end": "fill" } },
     "ground/drawing-door": { "door": 1.524, "sidelights": { "start": 1.6002, "end": 0.762 } },
-    "ground/dining-door": { "door": 1.524, "sidelights": { "end": 1.3716 } },
+    "ground/dining-door": { "door": 1.3716, "sidelights": { "start": 0.762, "end": 0.762 }, "sliding": true },
     "first/lounge-door": { "door": 1.8288 }
   },
   "glazedFinish": "door-dark",
   "toilet": { "model": "1-kanal/toilet.npz", "clear": 0.055, "plate": 1.0 },
   "roomDoors": {"finish": "door-dark", "outside": ["ground/raw-door", "ground/wr-door", "first/terrace-door"]},
-  "slidingDoors": {"ground/kitchen-lounge-door": {"width": 2.1488, "shift": 0.0838, "open": "start"}},
+  "slidingDoors": {"ground/kitchen-lounge-door": {"open": "start", "frame": "fluted"}},
+  "terraceSliders": ["first/study-terrace-door"],
+  "hobs": {
+    "ground/k-hob": {"burners": 5, "top": "black-glass", "knobs": "side"},
+    "ground/raw-hob": {"burners": 5, "top": "steel", "knobs": "front"},
+    "first/kn-hob": {"burners": 4, "top": "black-glass", "knobs": "front"}
+  },
+  "facadeFinish": {"step": "stairTread"},
   "fixtureEdits": {
     "ground/k-counter-side": {"x": 1.2497, "y": 12.8626, "w": 0.6401, "d": 3.5814},
     "ground/k-counter-rear": {"x": 1.8898, "y": 12.8626, "w": 2.3622, "d": 0.7925, "upperFrom": 1.2527},
     "ground/k-hob": {"x": 2.2555, "y": 12.9083},
     "ground/k-return": {"type": "counter", "x": 3.749, "y": 13.655, "w": 0.5029, "d": 0.8153, "back": "front", "detached": true},
-    "ground/k-tall": {"type": "tall-units", "x": 1.8898, "y": 15.8405, "w": 1.9202, "d": 0.6096, "back": "rear", "units": [["larder", 0.5334], ["ovens", 0.5791], ["fridge", 0.8077]]},
+    "ground/k-tall": {"type": "tall-units", "x": 1.8898, "y": 15.8405, "w": 1.9202, "d": 0.6096, "back": "rear", "units": [["larder", 0.5334], ["oven-tower", 0.5791], ["fridge-french", 0.8077]]},
+    "ground/b2-wc": {"x": 12.3765},
     "ground/b2-basin": {"x": 13.709, "y": 22.4333, "w": 0.5486, "d": 1.7221}
   },
   "voidCeiling": { "edgeGlow": true, "slotSpacing": 0 },
@@ -248,6 +273,11 @@
   "exposure": 0.0,
   "viewpoints": {
     "kitchenette": { "exposure": -0.6 },
+    "d-master-dress-door": { "exposure": 0.6 },
+    "master-dress": { "exposure": 0.6 },
+    "master-bath": { "exposure": 0.6 },
+    "d-bath3-door": { "exposure": 0.45 },
+    "bath3-vanity": { "exposure": 0.45 },
     "gate": { "outdoors": true, "exposure": 0.5, "haze": 0.006, "sun": { "azimuth": 235 } },
     "forecourt": { "outdoors": true, "exposure": 0.5, "haze": 0.006, "sun": { "azimuth": 235 } }
   }

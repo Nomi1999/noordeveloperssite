@@ -16,7 +16,7 @@
         1.5
       ],
       "facing": 62,
-      "description": "At the car entrance between the black granite piers: the drive and the car porch, the tall timber front door on its granite podium, and the stone and travertine front of the house above the boundary wall.",
+      "description": "At the car entrance between the black granite piers: the drive and the car porch, the tall timber front door above its dark marble steps, and the stone and travertine front of the house above the boundary wall.",
       "links": []
     },
     {
@@ -55,7 +55,7 @@
         15.75
       ],
       "facing": 70,
-      "description": "Near the end of the drive, close below the granite podium and the tall timber front door of the house.",
+      "description": "Near the end of the drive, close below the dark marble steps and the tall timber front door of the house.",
       "links": []
     },
     {
@@ -68,7 +68,7 @@
         19.5
       ],
       "facing": 90,
-      "description": "Standing before the tall timber front door on its granite podium, which opens onto the entrance hall.",
+      "description": "Standing before the tall timber front door, on a platform and steps in the same dark marble as the stair inside; the door opens onto the entrance hall.",
       "links": [
         {
           "to": "hall-entry",
@@ -103,7 +103,7 @@
         31.0
       ],
       "facing": 50,
-      "description": "The middle of the entrance hall on its floor of pale veined slabs, with the dark marble stair at the back, glass doors in dark fluted wood frames to the dining room and the drawing room, and the powder room door; travertine walls rise through both storeys to the gallery above.",
+      "description": "The middle of the entrance hall on its floor of pale veined slabs, with the dark marble stair and its glass railing at the back, a glass sliding door to the dining room and glass doors to the drawing room in dark fluted wood frames, and the powder room door; travertine walls rise through both storeys to the gallery above.",
       "links": []
     },
     {
@@ -148,10 +148,10 @@
       "level": "ground",
       "at": [
         20.44,
-        32.6
+        34.85
       ],
       "facing": 180,
-      "description": "In the glass doors of the dining room, looking across the room toward the tall window on the left side of the house.",
+      "description": "In the sliding door of the dining room, its two glass leaves parted behind the fixed glass panels at either side, looking across the room toward the tall window on the left side of the house.",
       "links": []
     },
     {
@@ -211,7 +211,7 @@
         37.9
       ],
       "facing": 21,
-      "description": "Crossing the hall toward the foot of the marble stair, which rises along the back wall under the open gallery.",
+      "description": "Crossing the hall toward the foot of the marble stair, which rises behind its glass railing along the back wall under the open gallery.",
       "links": []
     },
     {
@@ -224,7 +224,7 @@
         39.35
       ],
       "facing": 0,
-      "description": "The back of the hall at the foot of the stair, with its dark brown marble treads and glass balustrade, under the open gallery of the first floor.",
+      "description": "The back of the hall at the foot of the stair: dark brown marble treads and a frameless glass railing that runs on into the gallery railing above.",
       "links": [
         {
           "to": "stair-landing",
@@ -361,7 +361,7 @@
         47.6
       ],
       "facing": 180,
-      "description": "The kitchen: handleless greige and oak cabinetry, a stone counter with a waterfall end, oak wall units either side of a slim dark hood over the hob, and a floor-to-ceiling oak bank with the ovens and the fridge.",
+      "description": "The kitchen: handleless greige and oak cabinetry, a stone counter with a waterfall end, oak wall units either side of a slim dark hood over a five-burner gas hob, and a floor-to-ceiling oak bank with a larder, a built-in oven and microwave, and a white four-door fridge.",
       "links": []
     },
     {
@@ -373,7 +373,7 @@
         50.6
       ],
       "facing": 0,
-      "description": "In the kitchen, looking toward the sliding glass door to the TV lounge, with the door of the raw kitchen on the left.",
+      "description": "In the kitchen, looking toward the glass sliding door to the TV lounge in its dark fluted wood frame, with the door of the raw kitchen on the left.",
       "links": []
     },
     {
@@ -385,7 +385,7 @@
         48.6
       ],
       "facing": 0,
-      "description": "In the sliding glass door between the kitchen and the TV lounge, looking into the lounge.",
+      "description": "In the glass sliding door between the kitchen and the TV lounge, framed in dark fluted wood, looking into the lounge.",
       "links": []
     },
     {
@@ -409,7 +409,7 @@
         57.0
       ],
       "facing": 180,
-      "description": "The back kitchen for everyday cooking: plain handleless units and a stone splashback.",
+      "description": "The back kitchen for everyday cooking: plain handleless units, a stone splashback and a steel five-burner gas hob.",
       "links": []
     },
     {
@@ -554,7 +554,7 @@
         77.8
       ],
       "facing": 90,
-      "description": "Bedroom 1, with an oak-panelled headboard wall and a concealed light line.",
+      "description": "Bedroom 1, with plain painted walls, a walnut-toned wood floor and slot lighting in the ceiling.",
       "links": []
     },
     {
@@ -663,7 +663,7 @@
         75.8
       ],
       "facing": 90,
-      "description": "Bedroom 2's bath in dark grey stone, opening off the dressing room: a stone bench under a tall niche, lit niches in the shower, and a vanity set between two piers against a woven khaki tile wall.",
+      "description": "Bedroom 2's bath in dark grey stone, opening off the dressing room: shelves in the same stone built into the long wall, a woven khaki tile wall behind the WC and the shower with its lit niches, and a vanity set between two piers against the same khaki tile.",
       "links": []
     },
     {
@@ -675,7 +675,7 @@
         74.6
       ],
       "facing": 90,
-      "description": "Bedroom 2, with an oak headboard wall and wide oak floorboards.",
+      "description": "Bedroom 2, with plain painted walls and wide floorboards in a walnut tone.",
       "links": []
     },
     {
@@ -781,7 +781,7 @@
         43.3
       ],
       "facing": 180,
-      "description": "The top of the stair, looking along the gallery over the double-height hall.",
+      "description": "The top of the stair, where its glass railing turns into the gallery railing, looking along the gallery over the double-height hall.",
       "links": [
         {
           "to": "stair-turn",
@@ -847,7 +847,7 @@
         38.3
       ],
       "facing": 270,
-      "description": "At the head of the side gallery, looking down toward the study door and the bridge to the stone pier, with the double-height hall open on the right.",
+      "description": "At the head of the side gallery, looking down toward the study door and the door of the store, with the double-height hall open on the right.",
       "links": []
     },
     {
@@ -860,7 +860,7 @@
         31.6
       ],
       "facing": 270,
-      "description": "The side gallery along the void, with the study and the bridge to the pier beyond.",
+      "description": "The side gallery along the void, with the study door and the door of the store beyond.",
       "links": []
     },
     {
@@ -872,7 +872,7 @@
         27.2
       ],
       "facing": 242,
-      "description": "Further along the side gallery, looking toward the bridge into the stone pier on the front of the house.",
+      "description": "Further along the side gallery, looking toward the door of the store at the front of the house.",
       "links": []
     },
     {
@@ -884,20 +884,19 @@
         22.11
       ],
       "facing": 90,
-      "description": "On the short bridge between the side gallery and the stone pier, looking into the pier, with the open void of the hall alongside.",
+      "description": "In the door of the store at the end of the side gallery, with the open void of the hall alongside.",
       "links": []
     },
     {
       "id": "pier",
       "room": "pier",
-      "label": "Inside the pier",
       "level": "first",
       "at": [
-        32.4,
-        18.2
+        33.4,
+        17.3
       ],
-      "facing": 20,
-      "description": "Inside the hollow stone pier on the facade, with its door out to the front terrace.",
+      "facing": 80,
+      "description": "The store at the front of the house, with a door from the gallery and another out to the front terrace.",
       "links": [
         {
           "to": "terrace-door",
@@ -915,7 +914,7 @@
         19.6
       ],
       "facing": 0,
-      "description": "Just outside the door onto the right-hand terrace.",
+      "description": "Just outside the store's door onto the front terrace, with the study's sliding door further along the glass.",
       "links": [
         {
           "to": "pier",
@@ -932,8 +931,13 @@
         19.5
       ],
       "facing": 330,
-      "description": "The front terrace off the pier, over the drawing room, looking out over the street.",
-      "links": []
+      "description": "The front terrace outside the study's sliding door, over the drawing room, looking out over the street.",
+      "links": [
+        {
+          "to": "study-terrace",
+          "via": "study-terrace-door"
+        }
+      ]
     },
     {
       "id": "terrace-right-2",
@@ -968,7 +972,7 @@
         30.4
       ],
       "facing": 0,
-      "description": "The study, panelled wall to wall in natural oak over a grey stone floor.",
+      "description": "The study, panelled in natural oak over a grey stone floor, with a glass sliding door to the front terrace.",
       "links": []
     },
     {
@@ -982,6 +986,24 @@
       "facing": 0,
       "description": "Beside the study window, looking out toward the right side of the plot.",
       "links": []
+    },
+    {
+      "id": "study-terrace",
+      "room": "study",
+      "label": "Study, by the terrace door",
+      "level": "first",
+      "at": [
+        41.1,
+        23.7
+      ],
+      "facing": 270,
+      "description": "Beside the sliding glass door of the study, looking out over the front terrace.",
+      "links": [
+        {
+          "to": "terrace-right",
+          "via": "study-terrace-door"
+        }
+      ]
     },
     {
       "id": "b3a",
@@ -1029,7 +1051,7 @@
         27.3
       ],
       "facing": 200,
-      "description": "Bedroom 3's dressing room.",
+      "description": "Bedroom 3's dressing room, between the bedroom and its bath.",
       "links": []
     },
     {
@@ -1041,7 +1063,7 @@
         29.05
       ],
       "facing": 180,
-      "description": "In the door of bedroom 3's bath, looking at the shower and the WC.",
+      "description": "In the door of bedroom 3's bath, looking toward the rust and copper toned wall behind the WC and the shower.",
       "links": []
     },
     {
@@ -1053,7 +1075,7 @@
         28.5
       ],
       "facing": 270,
-      "description": "Bedroom 3's bath, through the dressing room.",
+      "description": "Bedroom 3's bath in warm beige stone, with one wall of rust and copper toned slabs behind the WC and the shower.",
       "links": []
     },
     {
@@ -1065,7 +1087,7 @@
         38.5
       ],
       "facing": 180,
-      "description": "Bedroom 3, with an oak headboard wall over a pale grey stone floor.",
+      "description": "Bedroom 3, with plain painted walls over a pale grey stone floor.",
       "links": []
     },
     {
@@ -1255,7 +1277,7 @@
         50.2
       ],
       "facing": 270,
-      "description": "The kitchenette open to the family lounge, in the same handleless joinery as the kitchen.",
+      "description": "The kitchenette open to the family lounge, in the same handleless joinery as the kitchen, with a four-burner gas hob.",
       "links": []
     },
     {
@@ -1352,7 +1374,7 @@
         69.9
       ],
       "facing": 0,
-      "description": "In the master dressing room, looking along the wardrobes toward the bath beyond.",
+      "description": "In the master dressing room, looking along the wardrobes toward the bath beyond, over the same near-black slabs.",
       "links": []
     },
     {
@@ -1364,7 +1386,7 @@
         76.2
       ],
       "facing": 90,
-      "description": "The master bath in dark veined stone, with a long rain shower, a floating vanity and wall-hung fittings.",
+      "description": "The master bath in near-black onyx-look slabs on the floor and walls, with a long rain shower, a floating vanity under a backlit mirror and wall-hung fittings.",
       "links": []
     },
     {
@@ -1376,7 +1398,7 @@
         74.6
       ],
       "facing": 90,
-      "description": "The master bedroom, with an oak-panelled wall, a concealed light line and a pale grey stone floor.",
+      "description": "The master bedroom, with plain painted walls, slot lighting and a pale grey stone floor.",
       "links": []
     },
     {
@@ -1437,7 +1459,7 @@
         77.8
       ],
       "facing": 90,
-      "description": "Bedroom 4, with an oak headboard wall over a pale grey stone floor.",
+      "description": "Bedroom 4, with plain painted walls over a pale grey stone floor.",
       "links": []
     },
     {
@@ -1461,7 +1483,7 @@
         69.39
       ],
       "facing": 270,
-      "description": "In the door of bedroom 4's bath, looking into the room, with its wardrobe along the left-hand wall.",
+      "description": "In the door of bedroom 4's bath, looking into the room of pale veined marble, with its wardrobe along the left-hand wall.",
       "links": []
     },
     {
@@ -1474,7 +1496,7 @@
         65.3
       ],
       "facing": 180,
-      "description": "Bedroom 4's bath from the door end, with the floating vanity, the WC and the oak wardrobe.",
+      "description": "Bedroom 4's bath from the door end: pale marble with warm grey veins on every wall, the floating vanity, the WC and the oak wardrobe.",
       "links": []
     }
   ],

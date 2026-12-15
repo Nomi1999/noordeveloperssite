@@ -28,18 +28,23 @@ GLOBAL = {
     "roomDoors": None,  # {"finish": wood}: every hinged inside door planked, fluted and panelled, in a timber frame, plaster above
     "glazedFinish": None,  # the wood of the glazedDoors' frames; by default the palette's `door`
     "toilet": None,  # {"model": file under render/models/, "clear": m off the floor, "plate": m}: a modelled pan in place of the box one
-    "slidingDoors": {},  # "<level>/<door id>" -> a slim metal-framed glass slider in a widened opening (fixups.py)
+    "slidingDoors": {},  # "<level>/<door id>" -> a glass slider, in slim metal or fluted timber, in a widened opening (fixups.py)
+    "terraceSliders": [],  # "<level>/<door id>": outside sliding doors given a leaf frame, a pull and a sill of their own
+    "hobs": {},  # "<level>/<fixture id>" -> {"burners", "top", "knobs"}: a modelled gas hob (appliances.py)
+    "facadeFinish": {},  # facade role -> "stairTread": the entrance steps in the main stair's stone, in the walkthrough only
     "fixtureEdits": {},  # "<level>/<fixture id>" -> new fields, or a whole new fixture: render only (fixups.py)
 }
 GLOBAL_STYLE = {
     "balustrade": "rail",  # or "glass" for the main stair
-    "stairRails": "x",  # or "both": rails on flights rising along y too, or "all": rails on every exposed side of every flight and landing (1 Kanal)
+    # or "both": rails on flights rising along y too, or "all": rails on every exposed side of every flight and landing (2 Kanal),
+    # or "glass": a dog-leg's open side in the balustrade's own glass, shoe and cap, joined to it (1 Kanal); other stairs as "all"
+    "stairRails": "x",
 }
 
 # room-type keys that switch on new elements; absent means off
 ROOM_OFF = ("uppers", "consoles", "waterfall", "splashback", "backlitMirror", "featureAll", "featureMaterial", "lightLine",
             "ceilingHeight", "door", "edgeGlow", "slotSpacing", "downlightRadius", "wall", "featurePaper", "wallTileBehindWc",
-            "wallTileZones", "tiledBlocks", "showerFurring")
+            "wallTileZones", "tiledBlocks", "showerFurring", "tileInnerWalls", "clearCladding")
 NEW_CEILINGS = ("slots",)
 NEW_FEATURES = ("travertine", "fluted-tight", "oak-panel", "paper")
 PALETTE_OFF = ("metal", "door", "slat", "upper", "vanity", "wardrobe", "stairTread", "woods", "stones", "papers")

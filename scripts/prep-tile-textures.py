@@ -50,6 +50,17 @@ TILES = {
     # First-floor bedrooms: the slab lies on its side in the photo (36 x 72 in, ~670 px/m), so the crop is turned upright
     # (TURN); it stops above the maker's name and clear of the sticker: about 0.74 x 1.76 m, repeated inside the slab
     "bedroom-grey": ("1st_floor_bedrooms.jpeg", (50, 75, 1230, 570), (620, 1478), True, 1.7),
+    # Master bath (first floor): the middle of the three slabs drawn side by side, clear of the lines between them; a
+    # whole 1.2 x 3.0 m slab
+    "onyx-dark": ("master_bath_1st_floor.jpeg", (399, 4, 786, 984), (640, 1600), False),
+    # Bath 4's walls: 120 cm across ~770 px. Clear of the photographer's shadow at the lower left and the price tags at
+    # the right, so about 0.77 x 1.72 m, one image per 1.2 x 2.7 m slab
+    "marble-gold": ("bath4_only_walls_not_floor.jpeg", (215, 236, 712, 1354), (720, 1600), False, 1.2),
+    # Bath 3, tile A: 120 cm across ~760 px, between the maker's label and the lettering: about 0.96 x 1.6 m, repeated
+    # inside the slab
+    "deserta-beige": ("bath3_tile_A.jpeg", (110, 475, 722, 1535), (740, 1280), True, 1.2),
+    # Bath 3, tile B: the whole slab face, 120 cm across ~700 px; one image per 1.2 x 2.7 m slab
+    "rust-copper": ("bath3_tile_B.jpeg", (96, 28, 766, 1566), (720, 1600), False),
 }
 
 # Photos taken with the slab on its side: the crop is turned a quarter so the slab's length runs up the texture
@@ -63,6 +74,30 @@ PATCHES = {
     # the magenta "B" (316-332, 462-490)
     "khaki-weave": [((338, 454, 366, 498), (310, 454))],
 }
+
+# Marks healed out of a photo, after its patches and before the crop: reflections of the showroom's lamps and a sticker.
+# Each is (x0, y0, x1, y1, width): a stroke that wide, in the photo's pixels
+MARKS = {
+    "marble-gold": [
+        (530, 352, 608, 322, 20), (574, 340, 588, 408, 64), (676, 318, 676, 322, 92), (380, 424, 410, 414, 22), (313, 440, 313, 456, 20),
+        (496, 397, 532, 385, 26), (606, 540, 664, 530, 16), (434, 574, 474, 568, 14), (619, 572, 619, 596, 32), (766, 258, 810, 240, 18),
+        (488, 660, 490, 660, 14),
+        (282, 846, 320, 860, 18), (320, 860, 355, 852, 18), (355, 852, 400, 830, 18), (400, 830, 440, 817, 18), (440, 817, 486, 812, 18),
+        (524, 818, 560, 836, 18), (560, 836, 612, 842, 18),
+        (276, 1096, 350, 1118, 18), (350, 1118, 440, 1148, 18), (440, 1148, 520, 1176, 18), (520, 1176, 600, 1206, 18), (600, 1206, 700, 1244, 18),
+        (700, 1244, 812, 1280, 18),
+    ],
+    "rust-copper": [(80, 705, 160, 705, 32)],
+}
+
+# How these are lit instead of flatten()'s cubic, which runs to nothing in the corners of a photo lit this unevenly: the
+# number is how much of a gentler fit (relit) to take out. 0 leaves an even scan alone; a stone whose broad clouds would
+# pass for lighting gives up only part. Their contrast (if any) is stretched channel by channel, so warm veins stay warm
+LIGHT = {"onyx-dark": 0.0, "marble-gold": 1.0, "deserta-beige": 1.0, "rust-copper": 0.4}
+# Pale stones whose photo also shifts in colour across the slab: the fit is made for each channel
+CAST = {"marble-gold", "deserta-beige"}
+# A lamp's soft glow on the slab: (x, y, radius x, radius y, how much of the brightness it added), in the photo's pixels
+GLOW = {"rust-copper": [(165, 350, 120, 95, 0.5)]}
 
 
 def load(name):
@@ -92,6 +127,41 @@ def patched(img, patches):
         m = np.clip(np.minimum(m, ramp), 0, 1)
         img.paste(src, (dx, dy), Image.fromarray((m * 255).astype(np.uint8)))
     return img
+
+
+def healed(img, marks):
+    """The photo with each mark filled from the stone around it: the broad tone flows in from its edges, and the fine grain
+    is borrowed from the stone beside it, so the fill is not a smooth smear."""
+    if not marks:
+        return img
+    mask = Image.new("L", img.size, 0)
+    d = ImageDraw.Draw(mask)
+    for x0, y0, x1, y1, w in marks:
+        d.line((x0, y0, x1, y1), fill=255, width=w)
+        for x, y in ((x0, y0), (x1, y1)):
+            d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=255)
+    hole = np.asarray(mask) > 0
+    a = np.asarray(img, dtype=np.float64)
+    keep = (~hole).astype(np.float64)
+    fill, need = np.zeros_like(a), hole.copy()
+    for sigma in (3, 6, 12, 24, 48):  # the narrowest blur that reaches each pixel
+        weight = gaussian_filter(keep, sigma)
+        ok = need & (weight > 0.12)
+        for c in range(3):
+            fill[..., c][ok] = (gaussian_filter(a[..., c] * keep, sigma)[ok]) / weight[ok]
+        need &= ~ok
+    tone = np.stack([gaussian_filter(a[..., c], 7) for c in range(3)], -1)
+    grain = np.clip(a - tone, -7, 6)  # no glint from another mark's edge
+    for dy, dx in ((46, 0), (-46, 0), (0, 58), (0, -58), (74, 58), (-74, -58), (190, 0), (-190, 0), (0, 130)):  # the first clear stone beside the mark
+        src_hole = np.roll(hole, (dy, dx), (0, 1))
+        take = hole & ~gaussian_filter(src_hole.astype(np.float64), 4).astype(bool) & np.isfinite(fill[..., 0])
+        fill[take] += np.roll(grain, (dy, dx), (0, 1))[take]
+        hole = hole & ~take
+    soft = gaussian_filter((np.asarray(mask) > 0).astype(np.float64), 2.0)[..., None]
+    inside = np.asarray(mask) > 0
+    blend = np.where(inside[..., None], np.maximum(soft, 0.5) * 2 - 1, 0.0)
+    blend = np.clip(blend * 2.5, 0, 1)
+    return Image.fromarray(np.clip(a * (1 - blend) + fill * blend, 0, 255).astype(np.uint8))
 
 
 def to_lin(a):
@@ -126,6 +196,20 @@ def flatten(img):
     for c in range(3):
         out[..., c] = a[..., c] / np.maximum(_light(a[..., c]), 1e-4) * med[c]
     return out
+
+
+def relit(img, amount, cast=False):
+    """Divide out `amount` of the light: a quadratic fitted to the logarithm of the brightness, so it never reaches zero.
+    It is the same for every channel, so the stone keeps its colour, unless the light changes colour too (`cast`)."""
+    a = to_lin(np.asarray(img, dtype=np.float64) / 255.0)
+    if not amount:
+        return a
+    def gain(ch):
+        light = _light(np.log(np.maximum(gaussian_filter(ch, 6), 1e-4)), degree=2)
+        return np.exp(-amount * (light - np.median(light)))
+    if cast:
+        return np.stack([a[..., c] * gain(a[..., c]) for c in range(3)], -1)
+    return a * gain(a.mean(-1))[..., None]
 
 
 def seamless(a):
@@ -213,12 +297,23 @@ def main():
     args = ap.parse_args()
     entries = []
     for name, (photo, box, size, wrap, *rest) in TILES.items():
-        img = patched(load(photo), PATCHES.get(name, []))
+        img = healed(patched(load(photo), PATCHES.get(name, [])), MARKS.get(name))
         crop = img.crop(box)
-        a = flatten(crop.transpose(Image.Transpose.ROTATE_90) if name in TURN else crop)
+        if name in LIGHT:
+            a = relit(crop, LIGHT[name], name in CAST)
+            ys, xs = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+            for gx, gy, rx, ry, k in GLOW.get(name, []):
+                r2 = ((xs + box[0] - gx) / rx) ** 2 + ((ys + box[1] - gy) / ry) ** 2
+                a = a * (1 - k * np.exp(-r2))[..., None]
+        else:
+            a = flatten(crop.transpose(Image.Transpose.ROTATE_90) if name in TURN else crop)
         if wrap:
             a = seamless(a)
-        if rest:
+        if rest and name in LIGHT:
+            g = to_srgb(a)
+            mean = g.reshape(-1, 3).mean(0)
+            a = to_lin(np.clip(mean + (g - mean) * rest[0], 0, 1))
+        elif rest:
             # stretch the light/dark variation about the mean (in sRGB, where the eye judges it) and keep one hue: the
             # phone's colour blotches would be stretched with it otherwise
             g = to_srgb(a)

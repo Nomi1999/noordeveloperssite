@@ -167,7 +167,7 @@ class GlazedDoors(unittest.TestCase):
         # s from each door's original `from` point, in feet: a 5 ft section centred on the opening, panels beside it
         self.assertEqual(self.ft(self.runs["ground/lounge-door"]), [("post", -1.23, -0.5), ("door", -0.5, 4.5), ("glass", 4.5, 9.91)])
         self.assertEqual(self.ft(self.runs["ground/drawing-door"]), [("glass", -5.75, -0.5), ("door", -0.5, 4.5), ("glass", 4.5, 7.0)])
-        self.assertEqual(self.ft(self.runs["ground/dining-door"]), [("door", 0.0, 5.0), ("glass", 5.0, 9.5)])
+        self.assertEqual(self.ft(self.runs["ground/dining-door"]), [("glass", -2.5, 0.0), ("door", 0.0, 4.5), ("glass", 4.5, 7.0)])
 
     def test_wall_comes_out_under_the_head_only(self):
         for wall, (lo, hi) in (("lobby-rear-a", (20.875, 32.0125)), ("drawing-wall", (23.55, 36.3)), ("dining-wall", (30.1, 39.6))):
@@ -187,7 +187,20 @@ class GlazedDoors(unittest.TestCase):
         self.assertTrue(ops["lounge-door"]["glazed"])
         self.assertFalse(ops["lounge-door-start"]["glass"])
         self.assertEqual([round(c / self.FT, 3) for c in ops["drawing-door-start"]["from"]], [35.05, 23.55])
-        self.assertNotIn("dining-door-start", ops)
+        # the dining door parts: both side panels are there for its two leaves to run behind
+        dining = ops["dining-door"]
+        self.assertAlmostEqual(dining["sliding"]["start"] / self.FT, 2.5, places=3)
+        self.assertAlmostEqual(dining["sliding"]["end"] / self.FT, 2.5, places=3)
+        for side in ("start", "end"):
+            self.assertEqual(ops[f"dining-door-{side}"]["sliding"], side)
+            self.assertEqual(ops[f"dining-door-{side}"]["leafSide"], dining["opensTo"])
+        self.assertNotIn("sliding", ops["lounge-door"])
+        self.assertNotIn("sliding", ops["lounge-door-end"])
+
+    def test_a_parting_door_needs_a_panel_each_side(self):
+        from noor_render import fixups, loader
+        with self.assertRaises(ValueError):
+            fixups.glaze_doors(loader.load("1-kanal"), {"ground/dining-door": {"door": 1.3716, "sidelights": {"end": 0.762}, "sliding": True}})
 
     def test_first_floor_lounge_fills_its_opening(self):
         # no side panel: the glass door takes the plan's 6 ft opening and no wall comes out
@@ -225,7 +238,7 @@ class KitchenAndBath2(unittest.TestCase):
         ys = sorted(c[1] / self.FT for c in (op["from"], op["to"]))
         self.assertAlmostEqual(ys[0], 46.85, places=2)
         self.assertAlmostEqual(ys[1], 53.9, places=2)
-        self.assertEqual(op["slider"]["open"], "start")
+        self.assertEqual(op["slider"], {"open": "start", "frame": "fluted"})
         for w in self.ground["walls"]:
             if w["wall"] == "kitchen-wall" and w["part"] == "solid":
                 a, b = sorted((w["from"][1] / self.FT, w["to"][1] / self.FT))
@@ -290,7 +303,19 @@ class ThirdRound(unittest.TestCase):
         for room in ("bed3", "dress3", "bed4", "master"):
             self.assertEqual(rooms[f"first/{room}"]["floor"], "bedroom-grey")
         self.assertEqual(self.cfg["palette"]["floors"]["bedroom-grey"]["size"], [0.914, 1.829])  # 36 x 72 in
-        self.assertNotIn("ground/bed1", rooms)  # the ground floor bedrooms keep their oak
+
+    def test_ground_floor_bedrooms_take_the_walnut(self):
+        floors = self.cfg["palette"]["floors"]
+        for room in ("bed1", "bed2", "dress2"):  # the dressing room too, so the boards run on through its door
+            self.assertEqual(self.cfg["rooms"][f"ground/{room}"]["floor"], "walnut")
+        door = self.cfg["palette"]["woods"]["door-dark"]
+        for k in ("a", "b"):  # darker than the oak, lighter than the doors
+            self.assertTrue(sum(door[k]) < sum(floors["walnut"][k]) < sum(floors["oak"][k]))
+
+    def test_no_bedroom_has_a_wall_panel(self):
+        for kind in ("bedroom", "master-bedroom"):
+            self.assertNotIn("featureWall", self.cfg["roomTypes"][kind])
+        self.assertIn("featureWall", self.cfg["roomTypes"]["study"])
 
     def test_toilet_model_is_a_wall_hung_pan_in_metres(self):
         import numpy as np
@@ -301,6 +326,79 @@ class ThirdRound(unittest.TestCase):
             self.assertLess(int(d["faces"].max()), len(d["verts"]))
         seat = self.cfg["toilet"]["clear"] + height
         self.assertTrue(0.4 < seat < 0.46)
+
+
+class ClientRoundTwo(unittest.TestCase):
+    """The client's changes of 2026-12-14: the stair's glass rail, the appliances and the first-floor baths."""
+
+    def setUp(self):
+        from noor_render import loader
+        self.FT = loader.FT
+        self.design = loader.load("1-kanal")
+        self.cfg = config("1-kanal")
+
+    def test_stair_rail_turns_level_and_meets_the_floor_above(self):
+        from noor_render import fitout
+        stair = next(s for s in self.design["levels"][0]["stairs"] if s["type"] == "dog-leg")
+        top = self.design["levels"][1]["slab"]["top"]
+        line = fitout.dogleg_rail(stair["steps"], top, beyond=0.055)
+        self.assertEqual(len(line), 5)
+        self.assertAlmostEqual(line[1][2], line[2][2])  # the short piece over the landing is level
+        self.assertAlmostEqual(line[3][2], top)
+        self.assertAlmostEqual(line[4][2], top)
+        self.assertEqual([round(p[2], 6) for p in line], sorted(round(p[2], 6) for p in line))  # never falls
+        self.assertAlmostEqual(abs(line[4][0] - line[3][0]), 0.055)
+        landing = max(stair["steps"], key=lambda s: s["w"] * s["d"])
+        self.assertTrue(landing["x"] <= line[1][0] <= landing["x"] + landing["w"])
+        # the line clears every tread it passes, by no more than a step and a bit
+        for (x0, _, z0), (x1, _, z1), treads in ((*line[0:2], stair["steps"][:stair["steps"].index(landing)]),
+                                                 (*line[2:4], stair["steps"][stair["steps"].index(landing) + 1:])):
+            for s in treads:
+                z = z0 + (s["x"] + s["w"] / 2 - x0) / (x1 - x0) * (z1 - z0)
+                self.assertTrue(0 < z - s["top"] < 0.2, (z, s["top"]))
+
+    def test_appliances_are_sound_boxes_inside_their_housing(self):
+        from noor_render import appliances as ap
+        hobs = self.cfg["hobs"]
+        fixtures = {f"{lv['id']}/{f['id']}": f for lv in self.design["levels"] for f in lv["fixtures"]}
+        for key, spec in hobs.items():
+            self.assertEqual(fixtures[key]["type"], "hob")
+            length, depth = max(fixtures[key]["w"], fixtures[key]["d"]), min(fixtures[key]["w"], fixtures[key]["d"])
+            boxes, rounds = ap.hob(length, depth, spec)
+            self.assertEqual(sum(1 for r in rounds if r[0] == "iron"), spec["burners"])
+            self.assertEqual(sum(1 for r in rounds if r[0] == "steel" and r[6] == 0.02), spec["burners"])  # a knob each
+            self.sound(boxes, 0, length, 0, depth)
+        for make, w in ((ap.oven, 0.5791), (ap.microwave, 0.5791)):
+            self.sound(make(0, w, 0.57, 0.7)[0], 0, w, 0, 0.6)
+        self.sound(ap.fridge(0, 0.8077, 0.57)[0], 0, 0.8077, 0, 0.6)
+
+    def sound(self, boxes, s0, s1, o0, o1):
+        for mat, a0, a1, b0, b1, z0, z1 in boxes:
+            self.assertTrue(a0 < a1 and b0 < b1 and z0 < z1, (mat, a0, a1, b0, b1, z0, z1))
+            self.assertTrue(a0 >= s0 - 1e-6 and a1 <= s1 + 1e-6 and b0 >= o0 - 1e-6 and b1 <= o1 + 1e-6, (mat, a0, a1, b0, b1))
+
+    def test_bath_walls_named_for_tiling_exist(self):
+        for room in ("first/bath3", "first/bath5"):
+            for wall in self.cfg["rooms"][room]["tileInnerWalls"]:
+                self.assertTrue([w for w in self.design["levels"][1]["walls"] if w["wall"] == wall and w["part"] == "solid"], wall)
+        self.assertEqual(self.cfg["rooms"]["first/bath5"]["wallTileZones"], [{"wall": "left", "key": "rust-copper"}])
+
+    def test_study_slider_adjoins_its_fixed_pane(self):
+        ops = {o["id"]: o for o in self.design["levels"][1]["openings"]}
+        door, pane = ops["study-terrace-door"], ops["study-glass"]
+        self.assertIn("first/study-terrace-door", self.cfg["terraceSliders"])
+        self.assertAlmostEqual(max(door["from"][0], door["to"][0]), min(pane["from"][0], pane["to"][0]), places=4)
+        self.assertAlmostEqual(door["top"], pane["top"], places=4)
+
+    def test_other_houses_switch_none_of_it_on(self):
+        for slug in ("5-marla", "10-marla", "2-kanal"):
+            cfg = config(slug)
+            for key in ("terraceSliders", "hobs", "facadeFinish"):
+                self.assertNotIn(key, cfg)
+            self.assertNotEqual(cfg.get("style", {}).get("stairRails"), "glass")
+            for spec in list(cfg.get("roomTypes", {}).values()) + list(cfg.get("rooms", {}).values()):
+                for key in ("tileInnerWalls", "clearCladding"):
+                    self.assertNotIn(key, spec)
 
 
 if __name__ == "__main__":

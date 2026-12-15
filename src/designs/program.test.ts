@@ -110,9 +110,22 @@ describe("1 Kanal house", () => {
     for (const type of ["drawing", "powder-room", "dining", "tv-lounge", "kitchen", "back-kitchen", "family-lounge", "study", "master-bedroom"]) {
       expect(has("1-kanal", type), type).toBe(true);
     }
-    for (const type of ["servant-room", "laundry", "store"]) expect(has("1-kanal", type), type).toBe(false);
+    for (const type of ["servant-room", "laundry"]) expect(has("1-kanal", type), type).toBe(false);
     expect(level("first").rooms.filter((r) => r.type === "terrace").length).toBeGreaterThanOrEqual(3);
     expect(facts.doubleHeightRooms).toContain("Stair lobby");
+  });
+
+  it("has a store behind a door on the first floor, and a study with a sliding door to the front terrace", () => {
+    const first = level("first");
+    expect(first.rooms.filter((r) => r.type === "store").map((r) => r.name)).toEqual(["Store"]);
+    const opening = (id: string) => first.openings.find((o) => o.id === id)!;
+    expect(opening("pier-opening").type).toBe("door");
+    expect(opening("terrace-door").type).toBe("door");
+    const [slider, glass] = [opening("study-terrace-door"), opening("study-glass")];
+    expect(slider.type).toBe("sliding-door");
+    // the fixed panes start where the door ends, and both stop at one head
+    expect(glass.offset).toBeCloseTo(slider.offset + slider.width);
+    expect(glass.sill + glass.height).toBeCloseTo(slider.sill + slider.height);
   });
 
   it("has a covered porch for two cars and a front lawn", () => {

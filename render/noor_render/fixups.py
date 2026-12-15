@@ -136,10 +136,11 @@ def outside_room_doors(design, keys):
 
 
 def slide_doors(design, spec):
-    """Sliding glass doors in slim metal frames (the 1 Kanal kitchen's door to the TV lounge).
+    """Sliding glass doors (the 1 Kanal kitchen's door to the TV lounge).
 
-    spec: "<level>/<door id>" -> {"width": the new opening (m), "shift": its centre moved along from -> to (m, default 0),
-    "open": "start" or "end", the half left clear with the sliding panel parked over the other}. The wall comes out
+    spec: "<level>/<door id>" -> {"width": the new opening (m, by default the plan's), "shift": its centre moved along
+    from -> to (m, default 0), "open": "start" or "end", the half left clear with the sliding panel parked over the other,
+    "frame": "metal" (slim, the default) or "fluted" (the glass doors' fluted timber)}. The wall comes out
     under the head across the new width (a lintel above), the opening takes the new width, and it is marked `slider`
     for trim() to build. Returns {door id: (s0, s1)} along the original opening from its `from` point."""
     done = {}
@@ -150,12 +151,13 @@ def slide_doors(design, spec):
         ux, uy = (bx - ax) / length, (by - ay) / length
         point = lambda s: [ax + ux * s, ay + uy * s]  # noqa: E731
         c = length / 2 + want.get("shift", 0.0)
-        s0, s1 = c - want["width"] / 2, c + want["width"] / 2
+        width = want.get("width", length)
+        s0, s1 = c - width / 2, c + width / 2
         if any(b0 < s1 - 1e-6 and b1 > s0 + 1e-6 for b0, b1 in _blocks(level, op, ax, ay, ux, uy)):
             raise ValueError(f"slidingDoors: {op['id']} runs into another wall")
         _cut(level, op, [w for w in level["walls"] if w["wall"] == op["wall"]], s0, s1, point, ax, ay, ux, uy)
         op["from"], op["to"] = point(s0), point(s1)
-        op["slider"] = {"open": want.get("open", "start")}
+        op["slider"] = {"open": want.get("open", "start"), "frame": want.get("frame", "metal")}
         done[op["id"]] = (round(s0, 4), round(s1, 4))
     return done
 
@@ -193,7 +195,8 @@ def glaze_doors(design, spec):
     spec: "<level>/<door id>" -> {"door": width of the door section (m), "sidelights": {"start"|"end": width (m), "fill"
     (to the next wall), or "post" (a solid oak post to the next wall, no glass)}}. `start` and `end` follow the door's
     from -> to direction. The door section is centred on the opening and may be wider than it (its frame takes the
-    extra). The wall under the door head across the whole run is taken out, a lintel piece is left above it, the door
+    extra). With `"sliding": true` the door section has no posts of its own: two leaves part and run behind the side panels,
+    on the side the plan's `opensTo` names, so both sides need a panel. The wall under the door head across the whole run is taken out, a lintel piece is left above it, the door
     opening widens to the section and each side panel becomes an opening of type "screen" (`glass` false for a post).
     Returns {spec key: [(kind, s0, s1)]} with s along the original opening from its `from` point, for a test or a log."""
     done = {}
@@ -234,10 +237,15 @@ def glaze_doors(design, spec):
         _cut(level, op, own, min(r[1] for r in runs), max(r[2] for r in runs), point, ax, ay, ux, uy)
         op["from"], op["to"] = point(sd0), point(sd1)
         op["glazed"] = True
+        if want.get("sliding"):
+            if [r[0] for r in sorted(runs, key=lambda r: r[1])] != ["glass", "door", "glass"]:
+                raise ValueError(f"glazedDoors: {door_id} slides, so it needs a glass panel on both sides")
+            op["sliding"] = {"start": sd0 - min(r[1] for r in runs), "end": max(r[2] for r in runs) - sd1}
         for kind, s0, s1 in runs[1:]:
             side = "start" if s1 <= sd0 + 1e-6 else "end"
             level["openings"].append({**{k: op[k] for k in ("wall", "thickness", "bottom", "top")}, "id": f"{door_id}-{side}",
                                       "type": "screen", "glass": kind == "glass", "door": door_id,
-                                      "from": point(s0), "to": point(s1), "hinge": "start", "opensTo": "left", "material": None})
+                                      "from": point(s0), "to": point(s1), "hinge": "start", "opensTo": "left", "material": None,
+                                      **({"sliding": side, "leafSide": op["opensTo"]} if want.get("sliding") else {})})
         done[key] = sorted(runs, key=lambda r: r[1])
     return done

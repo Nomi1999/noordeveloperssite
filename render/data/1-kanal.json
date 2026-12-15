@@ -1415,7 +1415,7 @@
           ],
           "to": [
             20.5,
-            30.1
+            32.6
           ],
           "thickness": 0.75,
           "bottom": 1.5,
@@ -1429,11 +1429,11 @@
           "opening": "dining-door",
           "from": [
             20.5,
-            30.1
+            32.6
           ],
           "to": [
             20.5,
-            35.1
+            37.1
           ],
           "thickness": 0.75,
           "bottom": 9.5,
@@ -1447,7 +1447,7 @@
           "opening": null,
           "from": [
             20.5,
-            35.1
+            37.1
           ],
           "to": [
             20.5,
@@ -1541,7 +1541,7 @@
           ],
           "to": [
             17.6,
-            48.1
+            46.85
           ],
           "thickness": 0.375,
           "bottom": 1.5,
@@ -1555,11 +1555,11 @@
           "opening": "kitchen-lounge-door",
           "from": [
             17.6,
-            48.1
+            46.85
           ],
           "to": [
             17.6,
-            52.1
+            53.9
           ],
           "thickness": 0.375,
           "bottom": 9.5,
@@ -1573,7 +1573,7 @@
           "opening": null,
           "from": [
             17.6,
-            52.1
+            53.9
           ],
           "to": [
             17.6,
@@ -2289,14 +2289,14 @@
         {
           "id": "dining-door",
           "wall": "dining-wall",
-          "type": "double-door",
+          "type": "sliding-door",
           "from": [
             20.5,
-            30.1
+            32.6
           ],
           "to": [
             20.5,
-            35.1
+            37.1
           ],
           "thickness": 0.75,
           "bottom": 1.5,
@@ -2346,14 +2346,14 @@
         {
           "id": "kitchen-lounge-door",
           "wall": "kitchen-wall",
-          "type": "double-door",
+          "type": "sliding-door",
           "from": [
             17.6,
-            48.1
+            46.85
           ],
           "to": [
             17.6,
-            52.1
+            53.9
           ],
           "thickness": 0.375,
           "bottom": 1.5,
@@ -5380,10 +5380,28 @@
         {
           "wall": "study-front",
           "kind": "exterior",
+          "part": "lintel",
+          "opening": "study-terrace-door",
+          "from": [
+            39.6,
+            22.05
+          ],
+          "to": [
+            42.6,
+            22.05
+          ],
+          "thickness": 0.75,
+          "bottom": 23.25,
+          "top": 24.5,
+          "material": "travertine"
+        },
+        {
+          "wall": "study-front",
+          "kind": "exterior",
           "part": "sill",
           "opening": "study-glass",
           "from": [
-            39.6,
+            42.6,
             22.05
           ],
           "to": [
@@ -5401,7 +5419,7 @@
           "part": "lintel",
           "opening": "study-glass",
           "from": [
-            39.6,
+            42.6,
             22.05
           ],
           "to": [
@@ -6540,11 +6558,30 @@
           "material": null
         },
         {
+          "id": "study-terrace-door",
+          "wall": "study-front",
+          "type": "sliding-door",
+          "from": [
+            39.6,
+            22.05
+          ],
+          "to": [
+            42.6,
+            22.05
+          ],
+          "thickness": 0.75,
+          "bottom": 13.5,
+          "top": 23.25,
+          "hinge": "start",
+          "opensTo": "left",
+          "material": null
+        },
+        {
           "id": "study-glass",
           "wall": "study-front",
           "type": "window",
           "from": [
-            39.6,
+            42.6,
             22.05
           ],
           "to": [
@@ -6580,7 +6617,7 @@
         {
           "id": "pier-opening",
           "wall": "pier-rear",
-          "type": "opening",
+          "type": "door",
           "from": [
             32,
             22.05
@@ -6593,7 +6630,7 @@
           "bottom": 13.5,
           "top": 21.5,
           "hinge": "start",
-          "opensTo": "left",
+          "opensTo": "right",
           "material": null
         },
         {
@@ -7250,8 +7287,8 @@
         },
         {
           "id": "pier",
-          "name": "Pier",
-          "type": "corridor",
+          "name": "Store",
+          "type": "store",
           "outline": [
             [
               29.25,
@@ -12490,7 +12527,7 @@
             21.635
           ],
           "to": [
-            48.8,
+            39.6,
             21.635
           ],
           "thickness": 0.08,
@@ -12511,7 +12548,7 @@
             21.635
           ],
           "to": [
-            48.8,
+            39.6,
             21.635
           ],
           "thickness": 0.08,
@@ -12524,6 +12561,69 @@
     {
       "type": "panel",
       "id": "study-front-4",
+      "role": "cladding",
+      "pieces": [
+        {
+          "from": [
+            39.6,
+            21.635
+          ],
+          "to": [
+            42.6,
+            21.635
+          ],
+          "thickness": 0.08,
+          "bottom": 23.25,
+          "top": 24
+        }
+      ],
+      "material": "travertine"
+    },
+    {
+      "type": "panel",
+      "id": "study-front-5",
+      "role": "cladding",
+      "pieces": [
+        {
+          "from": [
+            42.6,
+            21.635
+          ],
+          "to": [
+            48.8,
+            21.635
+          ],
+          "thickness": 0.08,
+          "bottom": 13.5,
+          "top": 14.25
+        }
+      ],
+      "material": "travertine"
+    },
+    {
+      "type": "panel",
+      "id": "study-front-6",
+      "role": "cladding",
+      "pieces": [
+        {
+          "from": [
+            42.6,
+            21.635
+          ],
+          "to": [
+            48.8,
+            21.635
+          ],
+          "thickness": 0.08,
+          "bottom": 23.25,
+          "top": 24
+        }
+      ],
+      "material": "travertine"
+    },
+    {
+      "type": "panel",
+      "id": "study-front-7",
       "role": "cladding",
       "pieces": [
         {
@@ -19533,7 +19633,7 @@
       "powder-room": 1,
       "dining": 1,
       "kitchen": 1,
-      "corridor": 7,
+      "corridor": 6,
       "tv-lounge": 1,
       "back-kitchen": 1,
       "bathroom": 5,
@@ -19544,6 +19644,7 @@
       "master-bedroom": 1,
       "family-lounge": 1,
       "study": 1,
+      "store": 1,
       "terrace": 4
     },
     "doubleHeightRooms": [

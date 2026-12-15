@@ -79,7 +79,7 @@ const porchSlab: Pt[] = [
   [0, 15.025], [20.875, 15.025], [20.875, 21.675], [20.125, 21.675], [20.125, 28.975], [3.375, 28.975], [3.375, 31.375], [0, 31.375],
 ];
 
-// Open over the stair lobby. The notch at its front right links the passage to the door in the hollow pier
+// Open over the stair lobby. The notch at its front right links the passage to the store in the hollow pier
 const lobbyVoid: Pt[] = [[20.875, 22.425], [32, 22.425], [32, 25], [34.8, 25], [34.8, 40.4], [20.875, 40.4]];
 
 /** The roof over the first floor's rooms, without the terraces */
@@ -175,7 +175,7 @@ const house: FacadeInput[] = [
   ...washLights("drawing-wash", face([52.125, 24.8], [52.125, 32.5], 1.5, 12), [0.9, 2.5, 4.1, 5.7, 7.3], above(11.95), 0.3),
 
   // The study under the soffit
-  ...cladding("study-front", face([35.425, 21.675], [49.625, 21.675], 13.5, 24), "travertine", { holes: [hole(0.075, 13.375, 14.25, 23.25)] }),
+  ...cladding("study-front", face([35.425, 21.675], [49.625, 21.675], 13.5, 24), "travertine", { holes: [hole(0.075, 13.375, 14.25, 23.25), hole(4.175, 7.175, 13.5, 14.25)] }),
   // The wall between the two panes reads as one wide mullion, so the glass runs on as in the renders
   ...cladding("study-mullion", face([38.7, 21.675], [39.6, 21.675], 14.25, 23.25), "metal-dark", { depth: 0.05 }),
   ...cladding("study-band", face([35.425, 21.675], [49.625, 21.675], 24, 26), "travertine"),
@@ -336,10 +336,10 @@ export default defineDesign({
         win("lobby-window", "lobby-side", 1.15, 5, { sill: 1, height: 9.5 }),
         door("powder-door", "powder-rear", 2.55, { width: 2.3, opensTo: "right", hinge: "end" }),
         door("drawing-door", "drawing-wall", 11.95, { type: "double-door", width: 4, opensTo: "right" }),
-        door("dining-door", "dining-wall", 0.75, { type: "double-door", width: 5, opensTo: "left" }),
+        door("dining-door", "dining-wall", 3.25, { type: "sliding-door", width: 4.5, opensTo: "left" }),
         door("lounge-door", "lobby-rear-a", 1.6, { type: "double-door", width: 4, opensTo: "left" }),
         door("kitchen-door", "dining-rear", 13.1, { width: 2.8, opensTo: "right", hinge: "end" }),
-        door("kitchen-lounge-door", "kitchen-wall", 2.35, { type: "double-door", width: 4, opensTo: "left" }),
+        door("kitchen-lounge-door", "kitchen-wall", 1.1, { type: "sliding-door", width: 7.05, opensTo: "left" }),
         door("raw-inner-door", "kitchen-rear", 10.15, { width: 2.8, opensTo: "left", hinge: "end" }),
         door("bath-door", "bath-rear", 8.35, { width: 2.8, opensTo: "right", hinge: "end" }),
         door("bed1-door", "bath-rear", 15.85, { width: 3.4, opensTo: "left", hinge: "end" }),
@@ -465,9 +465,11 @@ export default defineDesign({
         door("lounge-terrace-door", "lounge-side", 2.25, { type: "sliding-door", width: 14.1 }),
         win("study-side-glass", "study-side", 0.4, 10, full),
         win("passage-glass", "study-front", 0.45, 3.2, full),
-        win("study-glass", "study-front", 4.55, 9.2, full),
+        // The study's glazing starts with a sliding door onto the front terrace, its head level with the fixed panes beside it
+        door("study-terrace-door", "study-front", 4.55, { type: "sliding-door", width: 3, height: full.sill + full.height }),
+        win("study-glass", "study-front", 7.55, 6.2, full),
         door("terrace-door", "pier-right", 2.6, { width: 3.2, opensTo: "right", material: "wood-panel" }),
-        gap("pier-opening", "pier-rear", 2.75, 2.5),
+        door("pier-opening", "pier-rear", 2.75, { width: 2.5, opensTo: "right" }),
         win("lobby-strip", "lobby-front", 1.5, 5, { sill: 0, height: 10.5 }),
         vent("block-vent", "block-rear", 0.425, 2.55),
         door("stair-terrace-door", "terrace-wall", 2.75, { type: "sliding-door", width: 9.7 }),
@@ -508,7 +510,7 @@ export default defineDesign({
         room("passage-side", "Passage", "corridor", rect([34.8, 22.05], [39.15, 37.05])),
         room("pier-link", "Link", "corridor", rect([32, 22.05], [34.8, 25]), { unlabelled: true }),
         room("stair-hall", "Stair", "stair-hall", rect([34.8, 37.05], [50.55, 45.75]), { unlabelled: true }),
-        room("pier", "Pier", "corridor", rect([29.25, 15.4], [35.05, 22.05])),
+        room("pier", "Store", "store", rect([29.25, 15.4], [35.05, 22.05])),
         room("terrace-left", "Terrace", "terrace", [[0, 15.025], [20.875, 15.025], [20.875, 22.05], [20.5, 22.05], [20.5, 23.2], [0, 23.2]], { floor: "paving-stone" }),
         room(
           "terrace-right",

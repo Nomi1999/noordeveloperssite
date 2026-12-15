@@ -151,3 +151,43 @@ def within(rect, st, eps=1e-3):
     """Whether a step (x, y, w, d) lies inside its stair's footprint."""
     return (rect["x"] >= st["x"] - eps and rect["y"] >= st["y"] - eps and rect["x"] + rect["w"] <= st["x"] + st["w"] + eps
             and rect["y"] + rect["d"] <= st["y"] + st["d"] + eps)
+
+
+def dogleg_rail(steps, floor_z, inset=0.035, lift=0.025, beyond=0.0):
+    """The line of a glass rail round the open side of a dog-leg stair: up the first flight, across the landing and up the
+    second flight to the floor above. `steps` are the exported steps (first flight, landing, second flight), `floor_z`
+    the finished floor the stair arrives at, `inset` how far in from the treads' open edges the rail stands, `lift` the
+    finished tread above a step's top, and `beyond` how far the last, level stretch runs on past the stairwell's edge to
+    meet the balustrade there.
+
+    Returns [(x, y, z)]: the points the rail turns at, z on the line of the treads' nosings. The two flights' lines are
+    carried on into the landing to where they meet, so the rail turns there at one height, with no step in it."""
+    if len(steps) < 5:
+        raise ValueError("dogleg_rail: a stair with two flights and a landing is needed")
+    land = max(range(len(steps)), key=lambda i: steps[i]["w"] * steps[i]["d"])
+    first, landing, second = steps[:land], steps[land], steps[land + 1:]
+    if len(first) < 2 or len(second) < 2:
+        raise ValueError("dogleg_rail: the landing must lie between two flights")
+    ax, size, ox, osize = ("x", "w", "y", "d") if abs(first[1]["x"] - first[0]["x"]) > abs(first[1]["y"] - first[0]["y"]) else ("y", "d", "x", "w")
+    up = 1 if first[1][ax] > first[0][ax] else -1
+    if (second[1][ax] - second[0][ax]) * up >= 0:
+        raise ValueError("dogleg_rail: the second flight must run back beside the first")
+    near = lambda st, d: st[ax] if d > 0 else st[ax] + st[size]  # noqa: E731  the edge a walker going in direction d meets first
+    # the open sides: the first flight's towards the second, and the other way round
+    to = 1 if second[0][ox] > first[0][ox] else -1
+    l1 = (first[0][ox] + first[0][osize] if to > 0 else first[0][ox]) - to * inset
+    l2 = (second[0][ox] if to > 0 else second[0][ox] + second[0][osize]) + to * inset
+    a0, z0 = near(first[0], up), first[0]["top"] + lift
+    aL, zL = near(landing, up), landing["top"] + lift
+    b0, w0 = near(second[0], -up), second[0]["top"] + lift
+    b1 = second[-1][ax] + (0 if up > 0 else second[-1][size])
+    rise1, rise2 = (zL - z0) / abs(aL - a0), (floor_z - w0) / abs(b1 - b0)
+    # the first line rises into the landing from (aL, zL), the second falls into it from (b0, w0)
+    d = (w0 - zL + rise2 * (b0 - aL) * up) / (rise1 + rise2)
+    if not 0 <= d <= landing[size]:
+        raise ValueError("dogleg_rail: the flights' lines do not meet over the landing")
+    zc, c = zL + rise1 * d, aL + up * d
+    line = [(a0, l1, z0), (c, l1, zc), (c, l2, zc), (b1, l2, floor_z)]
+    if beyond:
+        line.append((b1 - up * beyond, l2, floor_z))
+    return [(a, o, z) if ax == "x" else (o, a, z) for a, o, z in line]

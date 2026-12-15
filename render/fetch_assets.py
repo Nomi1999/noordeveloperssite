@@ -11,6 +11,7 @@ import json
 import os
 import sys
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LOCK = os.path.join(HERE, "assets.lock.json")
@@ -43,7 +44,8 @@ def main(argv):
     with open(LOCK, encoding="utf-8") as f:
         lock = json.load(f)
     failed = []
-    fetched = 0
+    fetched = []
+    jobs = []
     for asset in lock["assets"]:
         if asset.get("license") != "CC0-1.0":
             failed.append(f"{asset['id']}: license is {asset.get('license')!r}, not CC0-1.0")
@@ -57,19 +59,29 @@ def main(argv):
                 if want is None and update_lock:
                     entry["sha256"] = sha256(dest)
                     continue
-            print(f"fetch {asset['id']}: {entry['path']}", flush=True)
-            try:
-                download(entry["url"], dest)
-            except OSError as e:
-                failed.append(f"{asset['id']}: {entry['url']}: {e}")
-                continue
-            fetched += 1
-            got = sha256(dest)
-            if want is None and update_lock:
-                entry["sha256"] = got
-            elif got != want:
-                os.remove(dest)
-                failed.append(f"{asset['id']}: {entry['path']}: sha256 {got} does not match the lockfile")
+            jobs.append((asset, entry, dest, want))
+
+    def fetch(job):
+        asset, entry, dest, want = job
+        print(f"fetch {asset['id']}: {entry['path']}", flush=True)
+        try:
+            download(entry["url"], dest)
+        except OSError as e:
+            failed.append(f"{asset['id']}: {entry['url']}: {e}")
+            return
+        fetched.append(dest)
+        got = sha256(dest)
+        if want is None and update_lock:
+            entry["sha256"] = got
+        elif got != want:
+            os.remove(dest)
+            failed.append(f"{asset['id']}: {entry['path']}: sha256 {got} does not match the lockfile")
+
+    # several at once: a cloud machine far from the asset hosts is slow per connection, not in total (a vast.ai
+    # host took 6+ minutes one file at a time, 2026-12-15)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(fetch, jobs))
+    fetched = len(fetched)
     if update_lock:
         with open(LOCK, "w", encoding="utf-8", newline="\n") as f:
             json.dump(lock, f, indent=2)

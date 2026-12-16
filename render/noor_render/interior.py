@@ -1882,6 +1882,13 @@ class Interior:
                 d.energy = cfg.get(l["kind"], 10) * l["length"]
                 d.color = warm
                 rot = (0, 0, l["angle"])
+            elif l["kind"] == "chandelier":
+                # a soft warm source inside the drum: the crystals pass it to the room and catch it as sparkle
+                d = bpy.data.lights.new(f"chandelier-{l['room']}-{i}", "POINT")
+                d.shadow_soft_size = l["radius"]
+                d.energy = cfg.get("chandelier", 120)
+                d.color = warm
+                rot = (0, 0, 0)
             elif l["kind"] == "stair":
                 d = bpy.data.lights.new(f"stair-{l['room']}-{i}", "AREA")
                 d.shape, d.size, d.size_y = "RECTANGLE", 1.8, 1.8
@@ -2814,6 +2821,9 @@ class Interior:
         cy = sum((poly[i][1] + poly[i - 1][1]) * (poly[i - 1][0] * poly[i][1] - poly[i][0] * poly[i - 1][1]) for i in range(len(poly))) / (6 * area)
         if "at" in pd:
             cx, cy = pd["at"]
+        if pd.get("model"):
+            self._chandelier(pd, v["id"], cx, cy, floor_z, top, col)
+            return
         along_x = (max(xs) - min(xs)) >= (max(ys) - min(ys))
         u = Vector((1, 0)) if along_x else Vector((0, 1))
         n = Vector((-u.y, u.x))
@@ -2828,6 +2838,36 @@ class Interior:
               role="interior")
         self.lights.append({"kind": "pendant", "room": v["id"], "at": (cx, cy, zp - 0.02), "length": L - 0.04,
                             "angle": math.atan2(u.y, u.x)})
+
+    def _chandelier(self, pd, vid, cx, cy, floor_z, top, col):
+        """A modelled chandelier in place of the linear bar, when the pendant names a `model` (off by default). The model
+        is a prep script's meshes under render/models/: <model>-glass, -metal and -glow, with <model>.json for its size
+        and the drum's height range (scripts/prep-chandelier-model.py). It is scaled to `diameter`, with its lowest
+        crystal `height` above the hall floor. A slim rod rises from its own top plate to a canopy on the ceiling. It is
+        lit from inside the drum, its frame in the house's metal and its drops in cut crystal."""
+        pal = self.palette
+        with open(os.path.join(MODELS, pd["model"] + ".json"), encoding="utf-8") as fh:
+            meta = json.load(fh)
+        s = pd["diameter"] / max(meta["size"][0], meta["size"][1])
+        z0 = floor_z + pd.get("height", 3.2)
+        z1 = z0 + meta["size"][2] * s
+        if z1 > top - 0.3:
+            raise InteriorError(f"pendant: the chandelier's top at {z1:.2f} m reaches within 0.3 m of the ceiling at {top:.2f} m")
+        # the disc under the drum's top plate: a soft glow of its own over a dark face, so the light just below it does not
+        # turn it into a white blot when looked at from straight underneath
+        glow = plain("chandelier-glow", (0.03, 0.028, 0.025), 0.6,
+                     emission=(tuple(self.cfg["lights"].get("color", (1.0, 0.86, 0.7))), pd.get("glow", 2.0)))
+        for part, mat in (("glass", materials.get("crystal")), ("metal", pal.brass), ("glow", glow)):
+            obj = bpy.data.objects.new(f"chandelier-{part}-{vid}", model_mesh(f"{pd['model']}-{part}.npz", mat))
+            obj.location, obj.scale = (cx, cy, z0), (s, s, s)
+            obj["role"] = "interior"
+            col.objects.link(obj)
+        up = Vector((0, 0, 1))
+        cylinders(f"chandelier-rod-{vid}", [(Vector((cx, cy, z1 - 0.01)), up, 0.009, top - 0.012 - (z1 - 0.01)),
+                                            (Vector((cx, cy, top - 0.03)), up, 0.07, 0.026)], pal.brass, col)
+        d0, d1 = meta["drum"]  # low in the drum, well below the disc, among the crystals it lights
+        self.lights.append({"kind": "chandelier", "room": vid, "at": (cx, cy, z0 + (d0 + 0.25 * (d1 - d0)) * s),
+                            "radius": pd.get("lightRadius", 0.1)})
 
     # ---- feature walls: fluted timber, a stone media wall, a fabric headboard wall; and tone-on-tone panelling
     def _clear_of_fixtures(self, room, e, s0, s1, depth=0.15):

@@ -20,7 +20,7 @@ GLOBAL = {
     "voids": False,  # finish double-height voids and stairwell edges (ceiling, walls, fascia, balustrade, pendant)
     "mergeWallPieces": False,  # paint overlapping wall pieces once (they render black in Cycles when doubled)
     "outdoorStairs": {},  # stair id -> {"tread", "side"}: built in exterior materials
-    "pendant": None,  # {"length", "height"}: a linear pendant in a double-height void
+    "pendant": None,  # {"length", "height"}: a linear pendant in a double-height void; with "model" and "diameter", a chandelier
     "voidCeiling": None,  # the void ceiling's slot spec
     "clearColumns": False,  # trim a window the export runs into a column to the column's face (fixups.py)
     "chimney": None,  # a freestanding fluted stone chimney in a double-height room, off unless named
@@ -48,7 +48,7 @@ ROOM_OFF = ("uppers", "consoles", "waterfall", "splashback", "backlitMirror", "f
 NEW_CEILINGS = ("slots",)
 NEW_FEATURES = ("travertine", "fluted-tight", "oak-panel", "paper")
 PALETTE_OFF = ("metal", "door", "slat", "upper", "vanity", "wardrobe", "stairTread", "woods", "stones", "papers")
-LIGHTS_OFF = ("color", "coveColor", "edge", "slot", "wash", "pendant")
+LIGHTS_OFF = ("color", "coveColor", "edge", "slot", "wash", "pendant", "chandelier")
 
 
 def choice(cfg, spec, key):

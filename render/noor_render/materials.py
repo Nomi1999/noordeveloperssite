@@ -459,6 +459,30 @@ def glass(tag):
     return mat
 
 
+def crystal():
+    """Cut crystal for a chandelier: clear refracting glass, so the drops catch and bend the light round them.
+
+    Unlike a pane (glass()), it refracts. Shadow rays pass straight through it, as through a Transparent BSDF, so the
+    light inside the chandelier still reaches the room. Without that, Cycles would leave the crystals casting black
+    shadows, and a light behind them would reach the room only through the gaps.
+    """
+    mat, nt, bsdf = _new("crystal")
+    bsdf.inputs["Base Color"].default_value = (1, 1, 1, 1)
+    bsdf.inputs["Roughness"].default_value = 0.0
+    bsdf.inputs["IOR"].default_value = 1.55
+    bsdf.inputs["Transmission Weight"].default_value = 1.0
+    _finish(mat, bsdf, fresh_strength=0.0)
+    path = nt.nodes.new("ShaderNodeLightPath")
+    clear = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(path.outputs["Is Shadow Ray"], mix.inputs["Fac"])
+    nt.links.new(bsdf.outputs[0], mix.inputs[1])
+    nt.links.new(clear.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], nt.nodes["Material Output"].inputs["Surface"])
+    mat.surface_render_method = "BLENDED"
+    return mat
+
+
 def hedge():
     mat, nt, bsdf = _new("hedge")
     coord = nt.nodes.new("ShaderNodeTexCoord")
@@ -595,6 +619,7 @@ _SPECIAL = {
     "marble-bronze": marble_bronze,
     "glass-clear": lambda: glass("glass-clear"),
     "glass-tinted": lambda: glass("glass-tinted"),
+    "crystal": crystal,  # made only when a chandelier asks for it
     "hedge": hedge,
     "backplate": backplate,
     "blueprint": blueprint,

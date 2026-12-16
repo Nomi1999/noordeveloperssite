@@ -403,5 +403,43 @@ class ClientRoundTwo(unittest.TestCase):
                     self.assertNotIn(key, spec)
 
 
+class HallChandelier(unittest.TestCase):
+    """The maintainer's 2026-12-16 change: a crystal drum chandelier in place of the 1 Kanal hall's linear pendant."""
+
+    cfg = config("1-kanal")
+    models = os.path.join(os.path.dirname(HERE), "models")
+
+    def test_model_parts_are_sound_and_light(self):
+        import numpy as np
+        pd = self.cfg["pendant"]
+        total = 0
+        for part in ("glass", "metal", "glow"):
+            with np.load(os.path.join(self.models, f"{pd['model']}-{part}.npz")) as d:
+                self.assertLess(int(d["faces"].max()), len(d["verts"]), part)
+                total += len(d["faces"])
+        self.assertLess(total, 300_000)  # thinned from 1.85 million, so the hall views stay quick and clean
+
+    def test_hangs_low_in_the_hall_at_a_hall_size(self):
+        from noor_render import loader
+        pd = self.cfg["pendant"]
+        with open(os.path.join(self.models, pd["model"] + ".json"), encoding="utf-8") as f:
+            meta = json.load(f)
+        d0, d1 = meta["drum"]
+        self.assertTrue(0 < d0 < d1 < meta["size"][2])
+        self.assertTrue(0.75 <= pd["diameter"] <= 1.0)  # the model is 25 cm across: scaled to suit a 7 m hall
+        height = meta["size"][2] * pd["diameter"] / max(meta["size"][:2])
+        d = loader.load("1-kanal")
+        hall = d["levels"][2]["slab"]["bottom"] - d["levels"][0]["slab"]["top"]
+        self.assertGreaterEqual(pd["height"], 2.9)  # well clear of heads, as low as the bar it replaces
+        self.assertLess(pd["height"] + height, hall - 1.0)  # a rod's length of ceiling left above it
+        self.assertIn("chandelier", self.cfg["lights"])
+        self.assertNotIn("pendant", self.cfg["lights"])
+
+    def test_no_other_house_hangs_one(self):
+        for slug in ("5-marla", "10-marla", "2-kanal"):
+            self.assertNotIn("model", config(slug).get("pendant") or {})
+            self.assertNotIn("chandelier", config(slug).get("lights", {}))
+
+
 if __name__ == "__main__":
     unittest.main()

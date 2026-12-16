@@ -203,7 +203,7 @@ A walkthrough's links SHALL follow routes a person can walk upright: through doo
 - **THEN** Bath 4's door is clear of the wardrobe and the visitor can walk through it
 
 ### Requirement: 1 Kanal finishes
-The 1 Kanal walkthrough SHALL show the tiles and doors the developer supplied: the pale veined marble in the stair lobby, drawing room and TV lounge; the grey stone in the dining room and kitchen; the grey stone powder room with a beige slab behind the WC; the dark brown marble on the stair treads and landing, and on the entrance platform and steps; the grey stones in the first-floor study, lounge and bedrooms; and walnut-toned boards in the ground-floor bedrooms and dressing room. No bedroom SHALL have a timber wall panel.
+The 1 Kanal walkthrough SHALL show the tiles and doors the developer supplied: the pale veined marble in the stair lobby, drawing room and TV lounge; the grey stone in the dining room and kitchen; the grey stone powder room with a beige slab behind the WC; the dark brown marble on the stair treads and landing, and on the entrance platform and steps; the grey stones in the first-floor study, lounge and bedrooms; and walnut-toned boards in the ground-floor bedrooms and dressing room. No bedroom SHALL have a timber wall panel, and the study SHALL have none either: all its walls take the house's paint.
 
 Glass doors SHALL stand in fluted wood in the dark finish of the room doors: hinged, with glass side panels, from the stair lobby to the drawing room and TV lounge; sliding apart in two leaves between fixed glass panels from the stair lobby to the dining room; sliding between the kitchen and the TV lounge; and a double door without side panels from the gallery to the first-floor lounge.
 

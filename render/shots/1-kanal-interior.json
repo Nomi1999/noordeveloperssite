@@ -155,8 +155,7 @@
     },
     "dressing": { "ceiling": "slots", "floor": "oak", "slotSpacing": 1.2, "downlightSpacing": 0 },
     "study": {
-      "ceiling": "slots", "floor": "obrix-grey", "downlightSpacing": 2.4, "downlightRadius": 0.035,
-      "featureWall": "auto", "featureKind": "oak-panel", "featureAll": true, "lightLine": false
+      "ceiling": "slots", "floor": "obrix-grey", "downlightSpacing": 2.4, "downlightRadius": 0.035
     },
     "kitchen": {
       "ceiling": "slots", "floor": "stone-grey", "downlightSpacing": 1.8, "downlightRadius": 0.035,

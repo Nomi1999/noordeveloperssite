@@ -312,10 +312,11 @@ class ThirdRound(unittest.TestCase):
         for k in ("a", "b"):  # darker than the oak, lighter than the doors
             self.assertTrue(sum(door[k]) < sum(floors["walnut"][k]) < sum(floors["oak"][k]))
 
-    def test_no_bedroom_has_a_wall_panel(self):
-        for kind in ("bedroom", "master-bedroom"):
+    def test_no_bedroom_or_study_has_a_wall_panel(self):
+        # the study lost its oak panelling on 2026-12-16: all its walls take the house's paint
+        for kind in ("bedroom", "master-bedroom", "study"):
             self.assertNotIn("featureWall", self.cfg["roomTypes"][kind])
-        self.assertIn("featureWall", self.cfg["roomTypes"]["study"])
+        self.assertNotIn("featureWall", self.cfg["rooms"].get("first/study", {}))
 
     def test_toilet_model_is_a_wall_hung_pan_in_metres(self):
         import numpy as np

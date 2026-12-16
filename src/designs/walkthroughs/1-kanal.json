@@ -844,47 +844,10 @@
       "level": "first",
       "at": [
         36.8,
-        38.3
+        39.8
       ],
       "facing": 270,
-      "description": "At the head of the side gallery, looking down toward the study door and the door of the store, with the double-height hall open on the right.",
-      "links": []
-    },
-    {
-      "id": "passage-side",
-      "room": "passage-side",
-      "label": "Side gallery",
-      "level": "first",
-      "at": [
-        36.7,
-        31.6
-      ],
-      "facing": 270,
-      "description": "The side gallery along the void, with the study door and the door of the store beyond.",
-      "links": []
-    },
-    {
-      "id": "c3",
-      "room": "passage-side",
-      "level": "first",
-      "at": [
-        36.7,
-        27.2
-      ],
-      "facing": 242,
-      "description": "Further along the side gallery, looking toward the door of the store at the front of the house.",
-      "links": []
-    },
-    {
-      "id": "d-pier-opening",
-      "room": "pier-link",
-      "level": "first",
-      "at": [
-        33.25,
-        22.11
-      ],
-      "facing": 90,
-      "description": "In the door of the store at the end of the side gallery, with the open void of the hall alongside.",
+      "description": "At the top of the stair, looking down the short passage straight to the study door, with the stair's glass railing on one side and the double-height hall open on the other.",
       "links": []
     },
     {
@@ -896,7 +859,7 @@
         17.3
       ],
       "facing": 80,
-      "description": "The store at the front of the house, with a door from the gallery and another out to the front terrace.",
+      "description": "The store at the front of the house, entered only from the front terrace.",
       "links": [
         {
           "to": "terrace-door",
@@ -914,11 +877,15 @@
         19.6
       ],
       "facing": 0,
-      "description": "Just outside the store's door onto the front terrace, with the study's sliding door further along the glass.",
+      "description": "On the front terrace just outside the study's sliding door, with the store's door beside it.",
       "links": [
         {
           "to": "pier",
           "via": "terrace-door"
+        },
+        {
+          "to": "study-terrace",
+          "via": "study-terrace-door"
         }
       ]
     },
@@ -931,13 +898,8 @@
         19.5
       ],
       "facing": 330,
-      "description": "The front terrace outside the study's sliding door, over the drawing room, looking out over the street.",
-      "links": [
-        {
-          "to": "study-terrace",
-          "via": "study-terrace-door"
-        }
-      ]
+      "description": "The front terrace outside the study's wall of glass, over the drawing room, looking out over the street.",
+      "links": []
     },
     {
       "id": "terrace-right-2",
@@ -956,11 +918,11 @@
       "room": "study",
       "level": "first",
       "at": [
-        39.21,
-        34.9
+        37.15,
+        36.99
       ],
-      "facing": 0,
-      "description": "In the door of the study, looking across the oak-panelled room toward its window.",
+      "facing": 270,
+      "description": "In the door of the study, looking straight across the oak-panelled room to its glass sliding door onto the front terrace.",
       "links": []
     },
     {
@@ -972,7 +934,7 @@
         30.4
       ],
       "facing": 0,
-      "description": "The study, panelled in natural oak over a grey stone floor, with a glass sliding door to the front terrace.",
+      "description": "The study, panelled in natural oak over a grey stone floor, with a wall of glass to the front terrace and a sliding door at its end.",
       "links": []
     },
     {
@@ -993,14 +955,14 @@
       "label": "Study, by the terrace door",
       "level": "first",
       "at": [
-        41.1,
-        23.7
+        37.2,
+        23.8
       ],
       "facing": 270,
-      "description": "Beside the sliding glass door of the study, looking out over the front terrace.",
+      "description": "Beside the study's sliding glass door, looking out over the front terrace, with the glass running on along the front to the corner.",
       "links": [
         {
-          "to": "terrace-right",
+          "to": "terrace-door",
           "via": "study-terrace-door"
         }
       ]

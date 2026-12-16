@@ -61,9 +61,9 @@ describe("the 1 Kanal walkthrough", () => {
     expect(walkthroughProblems(kanal, parseWalkthrough(source))).toEqual([]);
   });
 
-  it("has 116 views and leaves out only the two rooms with no way in", () => {
+  it("has 113 views and leaves out only the two rooms with no way in", () => {
     const wt = parseWalkthrough(source);
-    expect(wt.viewpoints).toHaveLength(116);
+    expect(wt.viewpoints).toHaveLength(113);
     expect(wt.excluded.map((x) => `${x.level}/${x.room}`).sort()).toEqual(["first/terrace-left", "ground/washroom"]);
     for (const level of kanal.levels.filter((l) => ["ground", "first"].includes(l.id))) {
       for (const room of level.rooms) {
@@ -387,7 +387,8 @@ describe("the walking rules", () => {
     expect(canSee(bare, [x, Math.min(...ys) + 2], [x, Math.max(...ys) - 2])).toBe(true);
     // g1 and passage, both on the gallery south of the void, still see each other
     expect(seen("g1")).toContain("passage");
-    expect(seen("g1")).not.toContain("passage-side");
+    // but the study door, on the far side of the void's corner from passage, is reached round it
+    expect(seen("passage")).not.toContain("d-study-door");
   });
 
   it("does not walk through a stair base built solid, which only the 2 Kanal has", () => {

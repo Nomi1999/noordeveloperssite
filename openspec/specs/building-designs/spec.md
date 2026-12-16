@@ -86,7 +86,7 @@ The style of the 1 Kanal and 2 Kanal houses SHALL be contemporary: flat roofs wi
 
 #### Scenario: 1 Kanal store and study
 - **WHEN** the 1 Kanal's first-floor plan is shown
-- **THEN** the store has a door from the gallery and another to the front terrace, and the study has a sliding door to the same terrace
+- **THEN** the store has one door, to the front terrace, and no way in from the house; the study takes the whole corner beside the void, is entered straight ahead from the top of the stair, and its front is glass from end to end, with a sliding door to the same terrace at the void end
 
 ### Requirement: Render export
 Each design SHALL be exportable as a JSON file carrying a schema version, with wall segments already split around openings and all derived facts included, so the renderer does no geometric reasoning of its own about openings.
@@ -129,7 +129,7 @@ A porch MAY declare how many cars it holds, for a porch that parks cars partly o
 - **THEN** its facts show two cars and no warning is printed for it
 
 ### Requirement: 1 Kanal matches its reference
-The 1 Kanal SHALL reproduce the maintainer's supplied floor plans and elevation renders. Each room labelled on the plans SHALL measure within 3″ of its labelled size inside its walls, with two kinds of exception: the study, whose width gives way to the side terrace shown in the renders, and the three spaces whose label contradicts the walls drawn on the same plan (the first-floor front bedroom, the first-floor front bath and the driveway), which SHALL follow the drawn walls. Where plan and renders disagree, the renders SHALL decide the stone pier, the terrace door, the study corner window with its side terrace, and the entrance, which rises unbroken to the canopy with the left terrace stopping beside it; the plan SHALL decide everything else. The reference renders' cars and house number SHALL NOT be reproduced, and furniture SHALL NOT be modelled.
+The 1 Kanal SHALL reproduce the maintainer's supplied floor plans and elevation renders. Each room labelled on the plans SHALL measure within 3″ of its labelled size inside its walls, with two kinds of exception: the study, whose width gives way to the side terrace shown in the renders and which takes in the side passage at the client's request, and the three spaces whose label contradicts the walls drawn on the same plan (the first-floor front bedroom, the first-floor front bath and the driveway), which SHALL follow the drawn walls. Where plan and renders disagree, the renders SHALL decide the stone pier, the terrace door, the study corner window with its side terrace, and the entrance, which rises unbroken to the canopy with the left terrace stopping beside it; the plan SHALL decide everything else. The reference renders' cars and house number SHALL NOT be reproduced, and furniture SHALL NOT be modelled.
 
 #### Scenario: Room sizes
 - **WHEN** the clear size of each labelled room is compared with its size on the plans

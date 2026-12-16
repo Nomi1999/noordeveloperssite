@@ -195,8 +195,6 @@
     "first/stair-hall": { "floor": "zenquartz" },
     "first/lobby": { "floor": "zenquartz" },
     "first/passage": { "floor": "zenquartz" },
-    "first/passage-side": { "floor": "zenquartz" },
-    "first/pier-link": { "floor": "zenquartz" },
     "ground/bed1": { "floor": "walnut" },
     "ground/bed2": { "floor": "walnut" },
     "first/bed3": { "floor": "bedroom-grey" },

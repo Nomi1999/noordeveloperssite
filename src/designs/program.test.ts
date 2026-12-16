@@ -115,16 +115,22 @@ describe("1 Kanal house", () => {
     expect(facts.doubleHeightRooms).toContain("Stair lobby");
   });
 
-  it("has a store behind a door on the first floor, and a study with a sliding door to the front terrace", () => {
+  it("has a store reached only from the front terrace, and a study entered straight from the stair with a sliding door to that terrace", () => {
     const first = level("first");
     expect(first.rooms.filter((r) => r.type === "store").map((r) => r.name)).toEqual(["Store"]);
     const opening = (id: string) => first.openings.find((o) => o.id === id)!;
-    expect(opening("pier-opening").type).toBe("door");
+    const host = (id: string) => first.walls.find((w) => w.id === opening(id).wall)!;
+    expect(first.openings.filter((o) => ["pier-left", "pier-front", "pier-right", "pier-rear"].includes(o.wall)).map((o) => o.id)).toEqual(["terrace-door"]);
     expect(opening("terrace-door").type).toBe("door");
+    // the study door faces the top of the stair, in the line of the stairwell's wall, at the void end
+    expect(opening("study-door").wall).toBe("stair-front");
+    expect(host("study-door").a).toEqual([35.05, 37.05]);
     const [slider, glass] = [opening("study-terrace-door"), opening("study-glass")];
     expect(slider.type).toBe("sliding-door");
-    // the fixed panes start where the door ends, and both stop at one head
+    // the slider opens the void end of the front; the fixed panes start where it ends and run to the corner, under one head
+    expect(slider.offset).toBeLessThan(1);
     expect(glass.offset).toBeCloseTo(slider.offset + slider.width);
+    expect(glass.offset + glass.width).toBeCloseTo(host("study-glass").b[0] - host("study-glass").a[0] - 0.45);
     expect(glass.sill + glass.height).toBeCloseTo(slider.sill + slider.height);
   });
 
@@ -162,9 +168,9 @@ describe("1 Kanal house", () => {
     expect(Math.abs(cd - d)).toBeLessThanOrEqual(3 * INCH + 1e-6);
   });
 
-  it("gives the study's width to the side terrace, keeping its depth", () => {
+  it("gives the study the side passage, keeping its depth", () => {
     const [w, d] = clearSize("first", [44, 30]);
-    expect(w).toBeCloseTo(9.35, 2);
+    expect(w).toBeCloseTo(13.45, 2);
     expect(Math.abs(d - 14.25)).toBeLessThanOrEqual(3 * INCH);
   });
 

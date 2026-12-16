@@ -4573,19 +4573,11 @@
                   40.4
                 ],
                 [
-                  34.8,
+                  34.675,
                   40.4
                 ],
                 [
-                  34.8,
-                  25
-                ],
-                [
-                  32,
-                  25
-                ],
-                [
-                  32,
+                  34.675,
                   22.425
                 ]
               ]
@@ -4624,19 +4616,11 @@
                 22.425
               ],
               [
-                32,
+                34.675,
                 22.425
               ],
               [
-                32,
-                25
-              ],
-              [
-                34.8,
-                25
-              ],
-              [
-                34.8,
+                34.675,
                 40.4
               ],
               [
@@ -5315,61 +5299,7 @@
             22.05
           ],
           "to": [
-            35.5,
-            22.05
-          ],
-          "thickness": 0.75,
-          "bottom": 13.5,
-          "top": 24.5,
-          "material": "travertine"
-        },
-        {
-          "wall": "study-front",
-          "kind": "exterior",
-          "part": "sill",
-          "opening": "passage-glass",
-          "from": [
-            35.5,
-            22.05
-          ],
-          "to": [
-            38.7,
-            22.05
-          ],
-          "thickness": 0.75,
-          "bottom": 13.5,
-          "top": 14.25,
-          "material": "travertine"
-        },
-        {
-          "wall": "study-front",
-          "kind": "exterior",
-          "part": "lintel",
-          "opening": "passage-glass",
-          "from": [
-            35.5,
-            22.05
-          ],
-          "to": [
-            38.7,
-            22.05
-          ],
-          "thickness": 0.75,
-          "bottom": 23.25,
-          "top": 24.5,
-          "material": "travertine"
-        },
-        {
-          "wall": "study-front",
-          "kind": "exterior",
-          "part": "solid",
-          "opening": null,
-          "from": [
-            38.7,
-            22.05
-          ],
-          "to": [
-            39.6,
+            35.6,
             22.05
           ],
           "thickness": 0.75,
@@ -5383,11 +5313,11 @@
           "part": "lintel",
           "opening": "study-terrace-door",
           "from": [
-            39.6,
+            35.6,
             22.05
           ],
           "to": [
-            42.6,
+            38.7,
             22.05
           ],
           "thickness": 0.75,
@@ -5401,7 +5331,7 @@
           "part": "sill",
           "opening": "study-glass",
           "from": [
-            42.6,
+            38.7,
             22.05
           ],
           "to": [
@@ -5419,7 +5349,7 @@
           "part": "lintel",
           "opening": "study-glass",
           "from": [
-            42.6,
+            38.7,
             22.05
           ],
           "to": [
@@ -5549,46 +5479,10 @@
             22.05
           ],
           "to": [
-            32,
-            22.05
-          ],
-          "thickness": 0.375,
-          "bottom": 13.5,
-          "top": 24.5,
-          "material": "plaster-white"
-        },
-        {
-          "wall": "pier-rear",
-          "kind": "interior",
-          "part": "lintel",
-          "opening": "pier-opening",
-          "from": [
-            32,
-            22.05
-          ],
-          "to": [
-            34.5,
-            22.05
-          ],
-          "thickness": 0.375,
-          "bottom": 21.5,
-          "top": 24.5,
-          "material": "plaster-white"
-        },
-        {
-          "wall": "pier-rear",
-          "kind": "interior",
-          "part": "solid",
-          "opening": null,
-          "from": [
-            34.5,
-            22.05
-          ],
-          "to": [
             35.425,
             22.05
           ],
-          "thickness": 0.375,
+          "thickness": 0.75,
           "bottom": 13.5,
           "top": 24.5,
           "material": "plaster-white"
@@ -5959,7 +5853,43 @@
           "part": "solid",
           "opening": null,
           "from": [
-            38.775,
+            34.675,
+            37.05
+          ],
+          "to": [
+            35.5,
+            37.05
+          ],
+          "thickness": 0.75,
+          "bottom": 13.5,
+          "top": 24.5,
+          "material": "plaster-white"
+        },
+        {
+          "wall": "stair-front",
+          "kind": "interior",
+          "part": "lintel",
+          "opening": "study-door",
+          "from": [
+            35.5,
+            37.05
+          ],
+          "to": [
+            38.8,
+            37.05
+          ],
+          "thickness": 0.75,
+          "bottom": 21.5,
+          "top": 24.5,
+          "material": "plaster-white"
+        },
+        {
+          "wall": "stair-front",
+          "kind": "interior",
+          "part": "solid",
+          "opening": null,
+          "from": [
+            38.8,
             37.05
           ],
           "to": [
@@ -5972,52 +5902,16 @@
           "material": "plaster-white"
         },
         {
-          "wall": "study-wall",
+          "wall": "study-left",
           "kind": "interior",
           "part": "solid",
           "opening": null,
           "from": [
-            39.15,
+            35.05,
             21.675
           ],
           "to": [
-            39.15,
-            33.2
-          ],
-          "thickness": 0.75,
-          "bottom": 13.5,
-          "top": 24.5,
-          "material": "plaster-white"
-        },
-        {
-          "wall": "study-wall",
-          "kind": "interior",
-          "part": "lintel",
-          "opening": "study-door",
-          "from": [
-            39.15,
-            33.2
-          ],
-          "to": [
-            39.15,
-            36.6
-          ],
-          "thickness": 0.75,
-          "bottom": 21.5,
-          "top": 24.5,
-          "material": "plaster-white"
-        },
-        {
-          "wall": "study-wall",
-          "kind": "interior",
-          "part": "solid",
-          "opening": null,
-          "from": [
-            39.15,
-            36.6
-          ],
-          "to": [
-            39.15,
+            35.05,
             37.425
           ],
           "thickness": 0.75,
@@ -6539,34 +6433,15 @@
           "material": null
         },
         {
-          "id": "passage-glass",
-          "wall": "study-front",
-          "type": "window",
-          "from": [
-            35.5,
-            22.05
-          ],
-          "to": [
-            38.7,
-            22.05
-          ],
-          "thickness": 0.75,
-          "bottom": 14.25,
-          "top": 23.25,
-          "hinge": "start",
-          "opensTo": "left",
-          "material": null
-        },
-        {
           "id": "study-terrace-door",
           "wall": "study-front",
           "type": "sliding-door",
           "from": [
-            39.6,
+            35.6,
             22.05
           ],
           "to": [
-            42.6,
+            38.7,
             22.05
           ],
           "thickness": 0.75,
@@ -6581,7 +6456,7 @@
           "wall": "study-front",
           "type": "window",
           "from": [
-            42.6,
+            38.7,
             22.05
           ],
           "to": [
@@ -6613,25 +6488,6 @@
           "hinge": "start",
           "opensTo": "right",
           "material": "wood-panel"
-        },
-        {
-          "id": "pier-opening",
-          "wall": "pier-rear",
-          "type": "door",
-          "from": [
-            32,
-            22.05
-          ],
-          "to": [
-            34.5,
-            22.05
-          ],
-          "thickness": 0.375,
-          "bottom": 13.5,
-          "top": 21.5,
-          "hinge": "start",
-          "opensTo": "right",
-          "material": null
         },
         {
           "id": "lobby-strip",
@@ -6730,20 +6586,20 @@
         },
         {
           "id": "study-door",
-          "wall": "study-wall",
+          "wall": "stair-front",
           "type": "door",
           "from": [
-            39.15,
-            33.2
+            35.5,
+            37.05
           ],
           "to": [
-            39.15,
-            36.6
+            38.8,
+            37.05
           ],
           "thickness": 0.75,
           "bottom": 13.5,
           "top": 21.5,
-          "hinge": "end",
+          "hinge": "start",
           "opensTo": "right",
           "material": null
         },
@@ -7161,7 +7017,7 @@
           "type": "study",
           "outline": [
             [
-              39.15,
+              35.05,
               22.05
             ],
             [
@@ -7173,11 +7029,11 @@
               37.05
             ],
             [
-              39.15,
+              35.05,
               37.05
             ]
           ],
-          "area": 133.2375,
+          "area": 191.6625,
           "attachedTo": null,
           "floor": "porcelain-paving"
         },
@@ -7191,11 +7047,11 @@
               40.4
             ],
             [
-              34.8,
+              34.675,
               40.4
             ],
             [
-              34.8,
+              34.675,
               45.75
             ],
             [
@@ -7203,59 +7059,7 @@
               45.75
             ]
           ],
-          "area": 69.2769,
-          "attachedTo": null,
-          "floor": "porcelain-paving"
-        },
-        {
-          "id": "passage-side",
-          "name": "Passage",
-          "type": "corridor",
-          "outline": [
-            [
-              34.8,
-              22.05
-            ],
-            [
-              39.15,
-              22.05
-            ],
-            [
-              39.15,
-              37.05
-            ],
-            [
-              34.8,
-              37.05
-            ]
-          ],
-          "area": 58.1344,
-          "attachedTo": null,
-          "floor": "porcelain-paving"
-        },
-        {
-          "id": "pier-link",
-          "name": "Link",
-          "type": "corridor",
-          "outline": [
-            [
-              32,
-              22.05
-            ],
-            [
-              34.8,
-              22.05
-            ],
-            [
-              34.8,
-              25
-            ],
-            [
-              32,
-              25
-            ]
-          ],
-          "area": 7.7102,
+          "area": 68.655,
           "attachedTo": null,
           "floor": "porcelain-paving"
         },
@@ -7265,7 +7069,7 @@
           "type": "stair-hall",
           "outline": [
             [
-              34.8,
+              34.675,
               37.05
             ],
             [
@@ -7277,11 +7081,11 @@
               45.75
             ],
             [
-              34.8,
+              34.675,
               45.75
             ]
           ],
-          "area": 123.7219,
+          "area": 123.225,
           "attachedTo": null,
           "floor": "porcelain-paving"
         },
@@ -7307,7 +7111,7 @@
               22.05
             ]
           ],
-          "area": 30.7444,
+          "area": 29.795,
           "attachedTo": null,
           "floor": "porcelain-paving"
         },
@@ -12506,7 +12310,7 @@
             21.635
           ],
           "to": [
-            35.5,
+            35.6,
             21.635
           ],
           "thickness": 0.08,
@@ -12523,32 +12327,11 @@
       "pieces": [
         {
           "from": [
-            35.5,
+            35.6,
             21.635
           ],
           "to": [
-            39.6,
-            21.635
-          ],
-          "thickness": 0.08,
-          "bottom": 13.5,
-          "top": 14.25
-        }
-      ],
-      "material": "travertine"
-    },
-    {
-      "type": "panel",
-      "id": "study-front-3",
-      "role": "cladding",
-      "pieces": [
-        {
-          "from": [
-            35.5,
-            21.635
-          ],
-          "to": [
-            39.6,
+            38.7,
             21.635
           ],
           "thickness": 0.08,
@@ -12560,16 +12343,37 @@
     },
     {
       "type": "panel",
+      "id": "study-front-3",
+      "role": "cladding",
+      "pieces": [
+        {
+          "from": [
+            38.7,
+            21.635
+          ],
+          "to": [
+            48.8,
+            21.635
+          ],
+          "thickness": 0.08,
+          "bottom": 13.5,
+          "top": 14.25
+        }
+      ],
+      "material": "travertine"
+    },
+    {
+      "type": "panel",
       "id": "study-front-4",
       "role": "cladding",
       "pieces": [
         {
           "from": [
-            39.6,
+            38.7,
             21.635
           ],
           "to": [
-            42.6,
+            48.8,
             21.635
           ],
           "thickness": 0.08,
@@ -12582,48 +12386,6 @@
     {
       "type": "panel",
       "id": "study-front-5",
-      "role": "cladding",
-      "pieces": [
-        {
-          "from": [
-            42.6,
-            21.635
-          ],
-          "to": [
-            48.8,
-            21.635
-          ],
-          "thickness": 0.08,
-          "bottom": 13.5,
-          "top": 14.25
-        }
-      ],
-      "material": "travertine"
-    },
-    {
-      "type": "panel",
-      "id": "study-front-6",
-      "role": "cladding",
-      "pieces": [
-        {
-          "from": [
-            42.6,
-            21.635
-          ],
-          "to": [
-            48.8,
-            21.635
-          ],
-          "thickness": 0.08,
-          "bottom": 23.25,
-          "top": 24
-        }
-      ],
-      "material": "travertine"
-    },
-    {
-      "type": "panel",
-      "id": "study-front-7",
       "role": "cladding",
       "pieces": [
         {
@@ -12641,27 +12403,6 @@
         }
       ],
       "material": "travertine"
-    },
-    {
-      "type": "panel",
-      "id": "study-mullion-1",
-      "role": "cladding",
-      "pieces": [
-        {
-          "from": [
-            38.7,
-            21.65
-          ],
-          "to": [
-            39.6,
-            21.65
-          ],
-          "thickness": 0.05,
-          "bottom": 14.25,
-          "top": 23.25
-        }
-      ],
-      "material": "metal-dark"
     },
     {
       "type": "panel",
@@ -19618,10 +19359,10 @@
       {
         "id": "first",
         "name": "First floor",
-        "coveredArea": 2438.5306
+        "coveredArea": 2433.5675
       }
     ],
-    "coveredArea": 5295.8831,
+    "coveredArea": 5290.92,
     "bedrooms": 5,
     "bedroomsWithAttachedBath": 5,
     "bathrooms": 6,
@@ -19633,7 +19374,7 @@
       "powder-room": 1,
       "dining": 1,
       "kitchen": 1,
-      "corridor": 6,
+      "corridor": 4,
       "tv-lounge": 1,
       "back-kitchen": 1,
       "bathroom": 5,

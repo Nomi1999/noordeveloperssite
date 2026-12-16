@@ -389,6 +389,8 @@ class ClientRoundTwo(unittest.TestCase):
         self.assertIn("first/study-terrace-door", self.cfg["terraceSliders"])
         self.assertAlmostEqual(max(door["from"][0], door["to"][0]), min(pane["from"][0], pane["to"][0]), places=4)
         self.assertAlmostEqual(door["top"], pane["top"], places=4)
+        # the slider is at the void end of the study's front, beside its wall on the void
+        self.assertLess(min(door["from"][0], door["to"][0]), min(pane["from"][0], pane["to"][0]))
 
     def test_other_houses_switch_none_of_it_on(self):
         for slug in ("5-marla", "10-marla", "2-kanal"):

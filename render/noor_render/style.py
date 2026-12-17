@@ -9,6 +9,7 @@ STYLE = {
     "skirting": "board",  # or "shadow-gap": a flush dark reveal at the foot of the wall
     "doors": "cased",  # or "flush": no casing, a timber panel from the head to the ceiling
     "cabinetry": "handled",  # or "handleless": J-groove counters, push-to-open wardrobes
+    "fronts": "slab",  # or "shaker": framed door and drawer fronts with bar handles, and loft doors on wardrobes (1 Kanal)
     "wc": "floor",  # or "wall-hung"
     "vanityStyle": "standing",  # or "floating"
     "shower": "rail",  # or "rain": rain head, valve plate, lit niche
@@ -33,6 +34,7 @@ GLOBAL = {
     "hobs": {},  # "<level>/<fixture id>" -> {"burners", "top", "knobs"}: a modelled gas hob (appliances.py)
     "facadeFinish": {},  # facade role -> "stairTread": the entrance steps in the main stair's stone, in the walkthrough only
     "fixtureEdits": {},  # "<level>/<fixture id>" -> new fields, or a whole new fixture: render only (fixups.py)
+    "doorFaces": {},  # "<level>/<door id>" -> an outside door's room face built like its facade: stiles, backing, pulls
 }
 GLOBAL_STYLE = {
     "balustrade": "rail",  # or "glass" for the main stair
@@ -44,7 +46,9 @@ GLOBAL_STYLE = {
 # room-type keys that switch on new elements; absent means off
 ROOM_OFF = ("uppers", "consoles", "waterfall", "splashback", "backlitMirror", "featureAll", "featureMaterial", "lightLine",
             "ceilingHeight", "door", "edgeGlow", "slotSpacing", "downlightRadius", "wall", "featurePaper", "wallTileBehindWc",
-            "wallTileZones", "tiledBlocks", "showerFurring", "tileInnerWalls", "clearCladding")
+            "wallTileZones", "tiledBlocks", "showerFurring", "tileInnerWalls", "clearCladding",
+            "clearOverSinks",
+            "hoodStyle", "sinkStyle", "vanityDesign")
 NEW_CEILINGS = ("slots",)
 NEW_FEATURES = ("travertine", "fluted-tight", "oak-panel", "paper")
 PALETTE_OFF = ("metal", "door", "slat", "upper", "vanity", "wardrobe", "stairTread", "woods", "stones", "papers")

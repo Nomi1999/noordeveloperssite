@@ -49,7 +49,7 @@ const G = makeGrid([3.75, 20.5, 35.05, 50.55], [29.35, 45.75, 64.45, 84.2]);
 
 /** A 9" wall between rooms */
 const thick = (id: string, a: Pt, b: Pt, options: Partial<WallInput> = {}) => int(id, a, b, { thickness: EXT, ...options });
-/** Ventilator: a small high window for bathrooms and the raw kitchen */
+/** Ventilator: a small high window for bathrooms */
 const vent = (id: string, host: string, offset: number, width = 2) => win(id, host, offset, width, { sill: 6.5, height: 2 });
 /** Tall glazing, head in line with the doors */
 const tall = { sill: 1, height: 7 };
@@ -321,7 +321,8 @@ export default defineDesign({
         win("dining-side", "left", 2.35, 7.8, tall),
         win("kitchen-side", "left", 15.65, 6, { sill: 3.5, height: 4.5 }),
         door("raw-door", "left", 25.75, { width: 2.9, opensTo: "right" }),
-        vent("raw-vent", "left", 29.35, 1.7),
+        // As built: a window beside the outside door, its sill at worktop height and its head level with the door's
+        win("raw-window", "left", 28.9, 2.25, { sill: 3, height: 5 }),
         vent("bath-vent", "left", 32.75),
         win("bed1-side", "left", 42.45, 10, tall),
         win("bed2-rear", "rear", 23.85, 8),

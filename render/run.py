@@ -76,6 +76,13 @@ def parser():
     s.add_argument("--fill", type=float, help="sky light bounced into the rooms (default: the interior config's skyFill)")
     s.add_argument("--exposure", type=float, help="exposure in stops (default: the interior config's)")
     s.add_argument("--perspective", type=float, metavar="YAW", help="test: one 16:9 view from the viewpoint, looking along this world angle")
+    s.add_argument("--pendant", action="append", default=[], metavar="KEY=VALUE",
+                   help="test: override a key of the interior config's pendant (a number or text), e.g. drop=1.0")
+    s.add_argument("--aim", metavar="X,Y,Z", help="with --perspective: look at this point instead (x, y in feet; z in metres "
+                   "above the viewpoint's floor), with --lens")
+    s.add_argument("--lens", type=float, default=16, help="with --perspective: the lens in mm (36 mm sensor)")
+    s.add_argument("--isolate", metavar="PREFIX", help="with --perspective: only the objects and lights named PREFIX..., under "
+                   "a plain ceiling and before a plain wall, framed from below at the --perspective angle (a look at one fitting)")
     s.add_argument("--depth", action="store_true", help="write the view's depth image (512 x 256, metres packed into red and green) to render/out/<design>/depth/<name>-depth.png")
     s = sub.add_parser("sequence", help="render a keyed sequence (render/shots/<config>.json), skipping frames already written")
     s.add_argument("--config", required=True, help="sequence config name, e.g. 1-kanal-hero-landscape")
@@ -87,6 +94,53 @@ def parser():
     s.add_argument("--clay", nargs="?", const="all", choices=("all", "glass"), help="single grey material (glass: keep glazing)")
     s.add_argument("--name", help="output folder name (default <config>-<engine>-<quality>)")
     return p
+
+
+def isolate(sc, prefix, yaw):
+    """Leave only the objects and lights whose names start with `prefix`, under a plain ceiling and before a plain wall,
+    and frame them from a little below, looking along `yaw` (degrees): a look at one fitting on its own."""
+    import math
+
+    import bpy
+    from mathutils import Vector
+    from noor_render import interior, shots
+
+    keep = [o for o in bpy.data.objects if o.name.startswith(prefix)]
+    if not keep:
+        print(f"ERROR: --isolate: nothing is named {prefix}...", file=sys.stderr)
+        sys.exit(1)
+    for o in list(bpy.data.objects):  # removed, not hidden: the house's walls would still stand round the camera
+        if o.type in ("MESH", "CURVE", "LIGHT", "EMPTY") and o not in keep:
+            bpy.data.objects.remove(o)
+    pts = [o.matrix_world @ Vector(c) for o in keep if o.type == "MESH" for c in o.bound_box]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    mid = (lo + hi) / 2
+    look = Vector((math.cos(math.radians(yaw)), math.sin(math.radians(yaw)), 0))
+    side = Vector((-look.y, look.x, 0))
+    span = max((hi - lo).length, 0.5)
+    col = bpy.data.collections.new("isolate")
+    bpy.context.scene.collection.children.link(col)
+    room = interior.plain("isolate-room", (0.62, 0.6, 0.57), 0.85)
+    big = span * 4
+    c, w = Vector((mid.x, mid.y, hi.z + 0.002)), mid + look * (span * 0.9)
+    faces = [[c + side * a * big + look * b * big for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+             [Vector((w.x, w.y, 0)) + side * a * big + Vector((0, 0, z)) for a, z in ((-1, lo.z - big), (1, lo.z - big),
+                                                                                       (1, hi.z + 0.01), (-1, hi.z + 0.01))]]
+    verts = [tuple(v) for f in faces for v in f]
+    me = bpy.data.meshes.new("isolate-room")
+    me.from_pydata(verts, [], [(0, 1, 2, 3), (4, 5, 6, 7)])
+    me.materials.append(room)
+    col.objects.link(bpy.data.objects.new("isolate-room", me))
+    world = bpy.data.worlds.new("isolate-world")
+    world.use_nodes = True
+    bg = world.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.55, 0.52, 0.48, 1), 0.35
+    bpy.context.scene.world = world
+    eye = mid - look * span * 1.05 - side * span * 0.3
+    eye.z = lo.z - span * 0.28
+    shots.place(sc.camera, {"position": list(eye), "target": list(mid - Vector((0, 0, (hi.z - lo.z) * 0.08))), "lens": 30,
+                            "sensor": 36, "verticals": False})
 
 
 def sequence(args):
@@ -133,6 +187,12 @@ def panorama(args):
     from noor_render.loader import ExportError
     from noor_render.scene import Scene
 
+    for kv in args.pendant:
+        key, _, value = kv.partition("=")
+        try:
+            interior.PENDANT[key] = float(value)
+        except ValueError:
+            interior.PENDANT[key] = value
     try:
         wt = walkthrough.load(args.design)
         vp = walkthrough.get(wt, args.viewpoint)
@@ -183,8 +243,14 @@ def panorama(args):
             cam_pos.z += float(os.environ.get("NOOR_DZ", "0"))
             tilt = math.tan(math.radians(float(os.environ.get("NOOR_PITCH", "0"))))
             shot2 = dict(shot, position=list(cam_pos), target=[cam_pos.x + math.cos(math.radians(args.perspective)),
-                                                               cam_pos.y + math.sin(math.radians(args.perspective)), cam_pos.z + tilt], lens=16)
+                                                               cam_pos.y + math.sin(math.radians(args.perspective)), cam_pos.z + tilt],
+                         lens=args.lens)
+            if args.aim:
+                ax, ay, az = (float(v) for v in args.aim.split(","))
+                shot2["target"] = [ax * 0.3048, ay * 0.3048, pos.z - interior.EYE + az]
             shots.place(sc.camera, shot2)
+            if args.isolate:
+                isolate(sc, args.isolate, args.perspective)
             for spec in filter(None, os.environ.get("NOOR_PROBE", "").split(";")):
                 # debugging: name what the pixel at (x, y) of the 1280 x 720 view shows, e.g. NOOR_PROBE="555,90;398,135"
                 px, py = (float(v) for v in spec.split(","))

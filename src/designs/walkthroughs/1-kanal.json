@@ -68,7 +68,7 @@
         19.5
       ],
       "facing": 90,
-      "description": "Standing before the tall timber front door, on a platform and steps in the same dark marble as the stair inside; the door opens onto the entrance hall.",
+      "description": "Standing before the tall timber front door, the same on both sides, on a platform and steps in the same dark marble as the stair inside; the door opens onto the entrance hall.",
       "links": [
         {
           "to": "hall-entry",
@@ -86,7 +86,7 @@
         25.5
       ],
       "facing": 90,
-      "description": "The double-height entrance hall: vein-cut travertine rising two storeys, a glass balustrade along the gallery above and a crystal drum chandelier hanging low in the void.",
+      "description": "The double-height entrance hall: vein-cut travertine rising two storeys, a glass balustrade along the gallery above and a crystal rain chandelier whose drops end in a wave, hanging low in the void.",
       "links": [
         {
           "to": "porch",
@@ -199,7 +199,7 @@
         21.99
       ],
       "facing": 270,
-      "description": "In the door of the powder room, lined in grey stone, looking at the wall-hung WC against a warm beige slab and the backlit mirror.",
+      "description": "In the door of the powder room, lined in grey stone, looking at the wall-hung WC against a warm beige slab and a timber counter along the side wall, with a bowl basin under a backlit mirror.",
       "links": []
     },
     {
@@ -361,7 +361,7 @@
         47.6
       ],
       "facing": 180,
-      "description": "The kitchen: handleless greige and oak cabinetry, a stone counter with a waterfall end, oak wall units either side of a slim dark hood over a five-burner gas hob, and a floor-to-ceiling oak bank with a larder, a built-in oven and microwave, and a white four-door fridge.",
+      "description": "The kitchen: framed greige base units and smoked-oak wall units with bronze bar handles, a stone counter with a waterfall end and an undermount steel sink, a steel chimney hood over a five-burner gas hob, and a floor-to-ceiling smoked-oak bank with a larder, a built-in oven and microwave, and a white four-door fridge.",
       "links": []
     },
     {
@@ -409,7 +409,7 @@
         57.0
       ],
       "facing": 180,
-      "description": "The back kitchen for everyday cooking: plain handleless units, a stone splashback and a steel five-burner gas hob.",
+      "description": "The back kitchen for everyday cooking: a window beside the side door, framed base units, smoked-oak wall units either side of a steel chimney hood over the five-burner gas hob, and an undermount steel sink with no unit above it.",
       "links": []
     },
     {
@@ -590,7 +590,7 @@
         65.2
       ],
       "facing": 180,
-      "description": "Bedroom 1's bath in pale limestone slabs floor to ceiling, with a wall-hung WC, a rain shower and a lit niche.",
+      "description": "Bedroom 1's bath in pale limestone slabs floor to ceiling, with a slatted timber vanity under a tall pill-shaped backlit mirror, a wall-hung WC, a rain shower and a lit niche.",
       "links": []
     },
     {
@@ -638,7 +638,7 @@
         68.7
       ],
       "facing": 0,
-      "description": "In the door of bedroom 2's dressing room, looking at the handleless oak wardrobes.",
+      "description": "In the door of bedroom 2's dressing room, looking at the smoked-oak wardrobes.",
       "links": []
     },
     {
@@ -651,7 +651,7 @@
         69.6
       ],
       "facing": 0,
-      "description": "Bedroom 2's dressing room, lined with handleless oak wardrobes, with dark grey stone on the wall beside the bath.",
+      "description": "Bedroom 2's dressing room, lined with framed smoked-oak wardrobes with loft doors, with dark grey stone on the wall beside the bath.",
       "links": []
     },
     {
@@ -663,7 +663,7 @@
         75.8
       ],
       "facing": 90,
-      "description": "Bedroom 2's bath in dark grey stone, opening off the dressing room: shelves in the same stone built into the long wall, a woven khaki tile wall behind the WC and the shower with its lit niches, and a vanity set between two piers against the same khaki tile.",
+      "description": "Bedroom 2's bath in dark grey stone, opening off the dressing room: shelves in the same stone built into the long wall, a woven khaki tile wall behind the WC and the shower with its lit niches, and a floating vanity between two piers against the same khaki tile, its bowl basin under a round backlit mirror and an open lit niche below.",
       "links": []
     },
     {
@@ -811,7 +811,7 @@
         43.2
       ],
       "facing": 180,
-      "description": "The gallery passage beside the void, with the glass balustrade and the crystal chandelier hanging below.",
+      "description": "The gallery passage beside the void, with the glass balustrade and the wave of the crystal chandelier hanging below.",
       "links": []
     },
     {
@@ -1037,7 +1037,7 @@
         28.5
       ],
       "facing": 270,
-      "description": "Bedroom 3's bath in warm beige stone, with one wall of rust and copper toned slabs behind the WC and the shower.",
+      "description": "Bedroom 3's bath in warm beige stone, with one wall of rust and copper toned slabs behind the WC and the shower, and a vanity with rounded ends and a fluted stone front, its basin carved into the stone top, under a tall backlit mirror between two wall lights.",
       "links": []
     },
     {
@@ -1324,7 +1324,7 @@
         68.7
       ],
       "facing": 0,
-      "description": "In the door of the master dressing room, looking at the oak wardrobes.",
+      "description": "In the door of the master dressing room, looking at the smoked-oak wardrobes.",
       "links": []
     },
     {
@@ -1336,7 +1336,7 @@
         69.9
       ],
       "facing": 0,
-      "description": "In the master dressing room, looking along the wardrobes toward the bath beyond, over the same near-black slabs.",
+      "description": "In the master dressing room, looking along the framed smoked-oak wardrobes toward the bath beyond, over the same near-black slabs.",
       "links": []
     },
     {
@@ -1348,7 +1348,7 @@
         76.2
       ],
       "facing": 90,
-      "description": "The master bath in near-black onyx-look slabs on the floor and walls, with a long rain shower, a floating vanity under a backlit mirror and wall-hung fittings.",
+      "description": "The master bath in near-black onyx-look slabs on the floor and walls, with a long rain shower, a floating stone vanity with a carved trough basin under a tall arched backlit mirror and wall-hung fittings.",
       "links": []
     },
     {
@@ -1445,7 +1445,7 @@
         69.39
       ],
       "facing": 270,
-      "description": "In the door of bedroom 4's bath, looking into the room of pale veined marble, with its wardrobe along the left-hand wall.",
+      "description": "In the door of bedroom 4's bath, looking into the room of pale veined marble, with its smoked-oak wardrobe along the left-hand wall.",
       "links": []
     },
     {
@@ -1458,7 +1458,7 @@
         65.3
       ],
       "facing": 180,
-      "description": "Bedroom 4's bath from the door end: pale marble with warm grey veins on every wall, the floating vanity, the WC and the oak wardrobe.",
+      "description": "Bedroom 4's bath from the door end: pale marble with warm grey veins on every wall, a stone-framed floating vanity with two drawers and an open shelf, its bowl basin under an egg-shaped backlit mirror, the WC and the smoked-oak wardrobe.",
       "links": []
     }
   ],

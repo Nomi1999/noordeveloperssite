@@ -317,7 +317,7 @@
           ],
           "to": [
             3.75,
-            58.7
+            58.25
           ],
           "thickness": 0.75,
           "bottom": 1.5,
@@ -328,35 +328,35 @@
           "wall": "left",
           "kind": "exterior",
           "part": "sill",
-          "opening": "raw-vent",
+          "opening": "raw-window",
           "from": [
             3.75,
-            58.7
+            58.25
           ],
           "to": [
             3.75,
-            60.4
+            60.5
           ],
           "thickness": 0.75,
           "bottom": 1.5,
-          "top": 8,
+          "top": 4.5,
           "material": "plaster-sand"
         },
         {
           "wall": "left",
           "kind": "exterior",
           "part": "lintel",
-          "opening": "raw-vent",
+          "opening": "raw-window",
           "from": [
             3.75,
-            58.7
+            58.25
           ],
           "to": [
             3.75,
-            60.4
+            60.5
           ],
           "thickness": 0.75,
-          "bottom": 10,
+          "bottom": 9.5,
           "top": 13,
           "material": "plaster-sand"
         },
@@ -367,7 +367,7 @@
           "opening": null,
           "from": [
             3.75,
-            60.4
+            60.5
           ],
           "to": [
             3.75,
@@ -2040,20 +2040,20 @@
           "material": null
         },
         {
-          "id": "raw-vent",
+          "id": "raw-window",
           "wall": "left",
           "type": "window",
           "from": [
             3.75,
-            58.7
+            58.25
           ],
           "to": [
             3.75,
-            60.4
+            60.5
           ],
           "thickness": 0.75,
-          "bottom": 8,
-          "top": 10,
+          "bottom": 4.5,
+          "top": 9.5,
           "hinge": "start",
           "opensTo": "left",
           "material": null

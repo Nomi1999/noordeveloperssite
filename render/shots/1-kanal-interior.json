@@ -9,6 +9,7 @@
     "balustrade": "glass",
     "stairRails": "glass",
     "cabinetry": "handleless",
+    "fronts": "shaker",
     "wc": "wall-hung",
     "vanityStyle": "floating",
     "shower": "rain",
@@ -28,9 +29,9 @@
     "base": [0.1, 0.092, 0.082],
     "door": "oak",
     "slat": "smoked-oak",
-    "upper": "oak",
-    "vanity": "oak",
-    "wardrobe": "oak",
+    "upper": "smoked-oak",
+    "vanity": "smoked-oak",
+    "wardrobe": "smoked-oak",
     "marble": { "base": [0.3, 0.285, 0.265], "vein": [0.12, 0.11, 0.1] },
     "fabric": [0.5, 0.45, 0.39],
     "featureStone": [0.66, 0.6, 0.52],
@@ -159,11 +160,12 @@
     },
     "kitchen": {
       "ceiling": "slots", "floor": "stone-grey", "downlightSpacing": 1.8, "downlightRadius": 0.035,
-      "uppers": ["k-counter-rear"], "waterfall": true, "splashback": "slab", "door": "wall", "hood": true
+      "uppers": ["k-counter-rear"], "waterfall": true, "splashback": "slab", "door": "wall", "hood": true,
+      "hoodStyle": "pyramid", "sinkStyle": "undermount"
     },
     "back-kitchen": {
       "ceiling": "slots", "floor": "stone-grey", "slotSpacing": 1.4, "downlightSpacing": 0,
-      "uppers": [], "splashback": "slab", "splashHeight": 0.6, "door": "wall"
+      "uppers": ["raw-counter"], "hood": true, "hoodStyle": "pyramid", "clearOverSinks": true, "sinkStyle": "undermount", "splashback": "slab", "splashHeight": 0.6, "door": "wall"
     },
     "bathroom": {
       "ceiling": "slots", "floor": "bath-warm", "slotSpacing": 0, "downlightSpacing": 1.1, "downlightRadius": 0.035,
@@ -171,7 +173,8 @@
     },
     "powder-room": {
       "ceiling": "slots", "floor": "powder-grey", "slotSpacing": 0, "downlightSpacing": 1.0, "downlightRadius": 0.035,
-      "spotRadius": 0.12, "wallTile": "full", "wallTileKey": "powder-grey", "wallTileBehindWc": "powder-beige", "backlitMirror": true
+      "spotRadius": 0.12, "wallTile": "full", "wallTileKey": "powder-grey", "wallTileBehindWc": "powder-beige", "backlitMirror": true,
+      "vanityDesign": { "style": "slab", "basins": [0.84] }
     },
     "washroom": {
       "ceiling": "slots", "floor": "powder-grey", "slotSpacing": 0, "downlightSpacing": 1.0, "downlightRadius": 0.035,
@@ -184,7 +187,7 @@
   "rooms": {
     "ground/lobby": { "featureWall": "auto", "featureKind": "travertine", "featureAll": true },
     "first/kitchenette": {
-      "slotSpacing": 1.4, "downlightSpacing": 0, "uppers": ["kn-counter"], "splashback": "slab", "door": "oak", "floor": "zenquartz"
+      "slotSpacing": 1.4, "downlightSpacing": 0, "uppers": ["kn-counter"], "sinkStyle": "undermount", "splashback": "slab", "door": "oak", "floor": "zenquartz"
     },
     "ground/electrical": {
       "ceiling": "slots", "slotSpacing": 0, "ceilingHeight": 1.82, "downlightSpacing": 1.2, "downlightRadius": 0.035, "floor": "marble-white"
@@ -200,8 +203,9 @@
     "first/dress3": { "floor": "bedroom-grey" },
     "first/bed4": { "floor": "bedroom-grey" },
     "first/master": { "floor": "bedroom-grey" },
-    "ground/bath1": {"floor": "limestone-pale", "wallTileKey": "limestone-pale"},
+    "ground/bath1": {"floor": "limestone-pale", "wallTileKey": "limestone-pale", "vanityDesign": { "style": "slatted" }},
     "ground/bath2": {
+      "vanityDesign": { "style": "double", "sinks": 1 },
       "floor": "slate-grey", "wallTileKey": "slate-grey", "niche": false, "showerFurring": 0.0762,
       "wallTileZones": [{"wall": "rear", "key": "khaki-weave"}, {"box": [14.2037, 22.4028, 14.5085, 24.1859], "key": "khaki-weave", "base": ["slate-grey", 0.3048]}],
       "tiledBlocks": [
@@ -226,9 +230,10 @@
     },
     "ground/dress2": {"floor": "walnut", "wallTileZones": [{"box": [11.8872, 19.6291, 12.0701, 22.2961], "key": "slate-grey"}]},
     "ground/washroom": { "ceilingHeight": 1.82 },
-    "first/master-bath": { "floor": "onyx-dark", "wallTileKey": "onyx-dark", "backlitMirror": true, "slotSpacing": 1.4, "spotRadius": 0.2 },
-    "first/bath3": { "wallTileKey": "marble-gold", "tileInnerWalls": ["shower-wall"] },
+    "first/master-bath": { "floor": "onyx-dark", "wallTileKey": "onyx-dark", "backlitMirror": true, "vanityDesign": { "style": "monolith" }, "slotSpacing": 1.4, "spotRadius": 0.2 },
+    "first/bath3": { "wallTileKey": "marble-gold", "tileInnerWalls": ["shower-wall"], "vanityDesign": { "style": "framed" } },
     "first/bath5": {
+      "vanityDesign": { "style": "curved", "sinks": 1 },
       "floor": "deserta-beige", "wallTileKey": "deserta-beige", "tileInnerWalls": ["shower-stub"], "clearCladding": true,
       "wallTileZones": [{"wall": "left", "key": "rust-copper"}]
     }
@@ -240,6 +245,13 @@
     "first/lounge-door": { "door": 1.8288 }
   },
   "glazedFinish": "door-dark",
+  "doorFaces": {
+    "ground/main-door": {
+      "backing": "metal-dark", "wood": "wood-slat",
+      "stiles": [[6.797, 7.1628], [7.2238, 7.4371], [7.4981, 7.7114], [7.7724, 8.1382]],
+      "pulls": [7.4676, 7.559], "pullZ": [0.6096, 2.286]
+    }
+  },
   "toilet": { "model": "1-kanal/toilet.npz", "clear": 0.055, "plate": 1.0 },
   "roomDoors": {"finish": "door-dark", "outside": ["ground/raw-door", "ground/wr-door", "first/terrace-door"]},
   "slidingDoors": {"ground/kitchen-lounge-door": {"open": "start", "frame": "fluted"}},
@@ -254,13 +266,18 @@
     "ground/k-counter-side": {"x": 1.2497, "y": 12.8626, "w": 0.6401, "d": 3.5814},
     "ground/k-counter-rear": {"x": 1.8898, "y": 12.8626, "w": 2.3622, "d": 0.7925, "upperFrom": 1.2527},
     "ground/k-hob": {"x": 2.2555, "y": 12.9083},
-    "ground/k-return": {"type": "counter", "x": 3.749, "y": 13.655, "w": 0.5029, "d": 0.8153, "back": "front", "detached": true},
+    "ground/k-return": {"type": "counter", "x": 3.749, "y": 13.655, "w": 0.5029, "d": 0.8153, "back": "front", "detached": true, "plain": true},
     "ground/k-tall": {"type": "tall-units", "x": 1.8898, "y": 15.8405, "w": 1.9202, "d": 0.6096, "back": "rear", "units": [["larder", 0.5334], ["oven-tower", 0.5791], ["fridge-french", 0.8077]]},
     "ground/b2-wc": {"x": 12.3765},
+    "ground/powder-basin": {"y": 4.83, "d": 1.757},
+    "ground/b1-basin": {"x": 2.5298, "w": 1.2192},
+    "first/mb-basin": {"y": 22.4638, "d": 1.1887},
+    "first/b3-basin": {"y": 19.834, "d": 1.2},
+    "ground/powder-wc": {"x": 9.7955},
     "ground/b2-basin": {"x": 13.709, "y": 22.4333, "w": 0.5486, "d": 1.7221}
   },
   "voidCeiling": { "edgeGlow": true, "slotSpacing": 0 },
-  "pendant": { "height": 3.2, "model": "1-kanal/chandelier", "diameter": 0.85 },
+  "pendant": { "style": "wave", "along": "x", "length": 1.5, "width": 0.45, "height": 3.0, "amplitude": 0.14 },
   "outdoorStairs": {
     "roof-stair": { "tread": "paving-stone", "side": "plaster-sand" },
     "spiral": {}

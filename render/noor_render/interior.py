@@ -47,12 +47,20 @@ class InteriorError(Exception):
     pass
 
 
+# run.py --pendant key=value: test overrides of the configuration's `pendant`, such as a short drop for a look at a
+# chandelier on its own
+PENDANT = {}
+
+
 def load_config(slug):
     path = os.path.join(SHOTS, f"{slug}-interior.json")
     if not os.path.exists(path):
         raise InteriorError(f"No interior configuration for design '{slug}': {path}")
     with open(path, encoding="utf-8") as f:
-        return json.load(f)
+        cfg = json.load(f)
+    if PENDANT:
+        cfg["pendant"] = dict(cfg.get("pendant") or {}, **PENDANT)
+    return cfg
 
 
 # ---------------------------------------------------------------- small helpers
@@ -1398,6 +1406,10 @@ class Interior:
                     handles.append(fbox(a, u, n, latch - 0.011, latch + 0.011, post[0], post[1], z0 + 0.975, z0 + 1.0))
                     handles.append(fbox(a, u, n, latch - 0.011 + reach[0], latch + 0.011 + reach[1], arm[0], arm[1],
                                         z0 + 0.972, z0 + 1.003))
+            face_spec = self.cfg.get("doorFaces", {}).get(f"{level['id']}/{op['id']}")
+            if face_spec and exterior_wall and key not in self._pulls:
+                self._pulls.add(key)
+                self._door_face(room, face_spec, a, u, n, W, z0, z1, o_f, col)
             if op["type"] in ("door", "double-door") and exterior_wall and not designed and key not in self._pulls:
                 # the facade fits the outside handle; inside gets a long brass pull on standoffs
                 self._pulls.add(key)
@@ -1451,6 +1463,32 @@ class Interior:
             solid(f"glazed-frames-{room.id}", glazing["wood"], pal.named(finish) if finish else pal.door, col, bevel=0.001, role="interior")
         if glazing["glass"]:
             solid(f"glazed-panes-{room.id}", glazing["glass"], pal.glass, col, role="interior")
+
+    def _door_face(self, room, spec, a, u, n, W, z0, z1, o_f, col):
+        """`doorFaces` (off by default): the room side of an outside door made like its facade, so it reads as the same
+        door from both sides: a dark backing over the facade's leaf, timber stiles standing proud of it, and long bar
+        pulls on standoffs, all in the facade's own library materials. `stiles` [[from, to], ...] and `pulls` [at, ...]
+        are plan coordinates (m) along the door's wall; `pullZ` [from, to] is above the door's foot (m). The facade's
+        leaf faces the room `o_f - 0.01` from the wall's centreline, inside its frame."""
+        ax = 0 if abs(u.x) > 0.5 else 1
+        along = lambda c: (c - a[ax]) / u[ax]
+        lz0, lz1 = z0 + 0.012, z1 - FRAME_W - 0.004
+        back = [fbox(a, u, n, FRAME_W + 0.002, W - FRAME_W - 0.002, o_f - 0.012, o_f - 0.004, lz0, lz1)]
+        wood, metal = [], []
+        for c0, c1 in spec.get("stiles", []):
+            s0, s1 = sorted((along(c0), along(c1)))
+            wood.append(fbox(a, u, n, max(s0, FRAME_W + 0.002), min(s1, W - FRAME_W - 0.002), o_f - 0.004, o_f + 0.016, lz0, lz1))
+        pz0, pz1 = spec.get("pullZ", [0.61, 2.29])
+        for c in spec.get("pulls", []):
+            s = along(c)
+            metal.append(fbox(a, u, n, s - 0.012, s + 0.012, o_f + 0.046, o_f + 0.064, z0 + pz0, z0 + pz1))
+            for zz in (z0 + pz0 + 0.08, z0 + pz1 - 0.1):  # standoffs from the stile to the bar
+                metal.append(fbox(a, u, n, s - 0.007, s + 0.007, o_f + 0.016, o_f + 0.046, zz, zz + 0.02))
+        solid(f"doorface-back-{room.id}", back, materials.get(spec.get("backing", "metal-dark")), col, role="interior")
+        if wood:
+            solid(f"doorface-stiles-{room.id}", wood, materials.get(spec.get("wood", "wood-slat")), col, bevel=0.002, role="interior")
+        if metal:
+            solid(f"doorface-pulls-{room.id}", metal, materials.get("metal-dark"), col, bevel=0.002, role="interior")
 
     # glass doors and side panels in a fluted oak frame, as the developer's drawings of the 1 Kanal show them
     GLAZE_POST, GLAZE_STILE, GLAZE_RAIL, LEAF_STILE, LEAF_T = 0.10, 0.08, 0.26, 0.045, 0.045
@@ -1882,6 +1920,13 @@ class Interior:
                 d.energy = cfg.get(l["kind"], 10) * l["length"]
                 d.color = warm
                 rot = (0, 0, l["angle"])
+            elif l["kind"] == "chandelier" and l.get("cone"):
+                # a wave chandelier's downlight in its canopy, shining down through the crystals
+                d = bpy.data.lights.new(f"chandelier-{l['room']}-{i}", "SPOT")
+                d.spot_size, d.spot_blend, d.shadow_soft_size = math.radians(l["cone"]), 0.6, l["radius"]
+                d.energy = cfg.get("chandelier", 120) * l.get("share", 1.0)
+                d.color = warm
+                rot = (0, 0, 0)
             elif l["kind"] == "chandelier":
                 # a soft warm source inside the drum: the crystals pass it to the room and catch it as sparkle
                 d = bpy.data.lights.new(f"chandelier-{l['room']}-{i}", "POINT")
@@ -1913,12 +1958,13 @@ class Interior:
         pal = self.palette
         parts = {"base": [], "upper": [], "vanity": [], "wardrobe": [], "basin": [], "top": [], "ceramic": [], "seat": [], "tray": [], "steel": [],
                  "mirror": [], "glass": [], "dark": [], "ledge": [], "glow": [], "console": [], "cistern": [], "apron": [],
-                 "hood": [], "oven": []}
+                 "hood": [], "oven": [], "handle": []}
         devices = {}  # the modelled appliances' boxes and cylinders, by material (appliances.py)
         z = room.floor_z + FLOOR_T
         handleless = self.opt(room, "cabinetry") == "handleless"
         hung = self.opt(room, "wc") == "wall-hung"
         floating = self.opt(room, "vanityStyle") == "floating"
+        shaker = self.opt(room, "fronts") == "shaker"
         rain = self.opt(room, "shower") == "rain"
         uppers = room.spec.get("uppers")  # counters that carry wall units; by default the 5 Marla kitchen's long run
         consoles = room.spec.get("consoles", [])
@@ -1980,7 +2026,7 @@ class Interior:
                     # in runs either side of any window or door behind them, and of a hood over the hob
                     zb = z + 1.45
                     clear = [(o0 - 0.05, o1 + 0.05) for o0, o1, _, top in self._behind(room, origin, u, length) if top > zb]
-                    clear += self._hobs(room, fx, origin, u, length)
+                    clear += self._hobs(room, fx, origin, u, length) + self._sinks(room, fx, origin, u, length)
                     for r0, r1 in self._gaps(length, clear, least=0.3):
                         box("dark", r0, r1, 0, 0.33 - 0.018, z + 1.45, z + 2.25)
                         ups = max(1, round((r1 - r0) / 0.5))
@@ -1990,6 +2036,8 @@ class Interior:
                             box("upper", s0, s1, 0.33 - 0.018, 0.33, z + 1.452, z + 2.248)
                             edge = s1 - 0.04 if i % 2 else s0 + 0.04
                             box("steel", edge - 0.008, edge + 0.008, 0.33, 0.35, z + 1.47, z + 1.69)
+            elif kind == "sink" and room.spec.get("sinkStyle") == "undermount":
+                self._undermount_sink(room, fx, devices, origin, u, n, length, depth, z, col)
             elif kind == "sink":
                 box("basin", 0.18, length - 0.18, 0.12, depth - 0.1, z + 0.895, z + 0.903)
                 box("steel", length / 2 - 0.015, length / 2 + 0.015, 0.03, 0.05, z + 0.9, z + 1.15)
@@ -2000,7 +2048,9 @@ class Interior:
                     self._appliance(devices, *appliances.hob(length, depth, gas), origin, u, n, z + 0.9)
                 else:
                     box("dark", 0.05, length - 0.05, 0.05, depth - 0.05, z + 0.9, z + 0.91)
-                if room.spec.get("hood"):
+                if room.spec.get("hood") and room.spec.get("hoodStyle") == "pyramid":
+                    self._pyramid_hood(room, devices, parts, origin, u, n, length, z)
+                elif room.spec.get("hood"):
                     # a slim chimney hood in the dark metal, in the gap the wall units leave over the hob: a thin canopy
                     # with a light strip under its front edge, and a flue box up to the ceiling (or its dropped edge)
                     drop = room.spec.get("drop", 0.14) if room.spec.get("ceiling") == "cove" else 0.0
@@ -2019,13 +2069,19 @@ class Interior:
                 box("ceramic", cx - 0.18, cx + 0.18, 0.18, 0.72, z + 0.28, z + 0.42)
                 box("seat", cx - 0.185, cx + 0.185, 0.2, 0.74, z + 0.42, z + 0.44)
                 box("steel", cx - 0.11, cx + 0.11, 0.17, 0.18, z + 0.82, z + 0.97)  # flush plate
+            elif kind in ("basin", "vanity") and room.spec.get("vanityDesign"):
+                self._vanity_design(room, fx, room.spec["vanityDesign"], box, origin, u, n, length, depth, z, col)
             elif kind in ("basin", "vanity") and floating:
                 # a wall-hung vanity with handleless drawers, lit underneath, a vessel basin, a wall spout and a mirror
                 cx = length / 2
                 d0 = min(depth - 0.02, 0.5)
                 box("dark", 0.01, length - 0.01, 0, d0 - 0.02, z + 0.45, z + 0.8)
                 for z0v, z1v in ((z + 0.452, z + 0.616), (z + 0.634, z + 0.79)):
-                    box("vanity", 0.012, length - 0.012, d0 - 0.02, d0, z0v, z1v)
+                    if shaker:  # too shallow for a frame: a slab drawer with a short bar
+                        self._front(box, "vanity", 0.012, length - 0.012, d0, z0v, z1v, False,
+                                    {"kind": "h", "length": 0.2}, t=0.02)
+                    else:
+                        box("vanity", 0.012, length - 0.012, d0 - 0.02, d0, z0v, z1v)
                 box("top", 0, length, 0, d0 + 0.01, z + 0.8, z + 0.83)
                 box("glow", 0.04, length - 0.04, 0.03, d0 - 0.04, z + 0.438, z + 0.446)
                 bw = min(0.5, length - 0.15)
@@ -2120,34 +2176,68 @@ class Interior:
                 for e0 in (0.0, length - 0.018):  # timber end panels, floor to ceiling, flush with the fronts
                     box("upper", e0, e0 + 0.018, 0, front, z, top)
                 pos = 0.0
-                for name, w in units:
+                for k, (name, w) in enumerate(units):
                     s0, s1 = pos + 0.0015, min(pos + w, length) - 0.0015
                     pos += w
+                    side = "hi" if k % 2 == 0 else "lo"
+
+                    def door(z0d, z1d, bar=None, s0=s0, s1=s1, side=side):
+                        """A front in the wall units' timber: Shaker with a bar handle (`fronts`), else the flat slab."""
+                        if not shaker:
+                            box("upper", s0, s1, front - 0.018, front, z0d, z1d)
+                        elif bar == "drawer":
+                            self._front(box, "upper", s0, s1, front, z0d, z1d, True, {"kind": "h", "length": 0.3})
+                        else:
+                            self._front(box, "upper", s0, s1, front, z0d, z1d, True,
+                                        {"kind": "v", "side": side, "zc": z0d if bar == "low" else z + 1.05,
+                                         "length": 0.12 if bar == "low" else 0.45})
+
                     if name == "oven-tower":  # a drawer, an oven with a microwave over it, and a cupboard (appliances.py)
                         y0 = z + 0.7
                         y1 = y0 + appliances.OVEN_H
                         y2 = y1 + appliances.MICRO_H
-                        box("upper", s0, s1, front - 0.018, front, z + 0.102, y0 - 0.002)
+                        door(z + 0.102, y0 - 0.002, "drawer")
                         e0, e1 = max(s0, 0.018), min(s1, length - 0.018)
                         self._appliance(devices, *appliances.oven(e0, e1, front, y0), origin, u, n)
                         self._appliance(devices, *appliances.microwave(e0, e1, front, y1), origin, u, n)
-                        box("upper", s0, s1, front - 0.018, front, y2 + 0.002, split - 0.002)
+                        door(y2 + 0.002, split - 0.002, "low")
                     elif name == "fridge-french":  # a white four-door fridge, flush in the joinery with a cupboard over it
                         self._appliance(devices, *appliances.fridge(s0, min(s1, length - 0.018), front), origin, u, n, z)
-                        box("upper", s0, s1, front - 0.018, front, z + appliances.FRIDGE_H + 0.006, split - 0.002)
+                        door(z + appliances.FRIDGE_H + 0.006, split - 0.002, "low")
                     elif name == "ovens":
-                        box("upper", s0, s1, front - 0.018, front, z + 0.102, z + 0.778)
+                        door(z + 0.102, z + 0.778, "drawer")
                         for o0, o1 in ((z + 0.8, z + 1.38), (z + 1.402, z + 1.98)):
                             box("oven", s0, s1, front - 0.018, front, o0, o1)
                             box("steel", s0 + 0.05, s1 - 0.05, front, front + 0.025, o1 - 0.07, o1 - 0.056)
-                        box("upper", s0, s1, front - 0.018, front, z + 2.002, split - 0.002)
+                        door(z + 2.002, split - 0.002, "low")
                     else:
-                        box("upper", s0, s1, front - 0.018, front, z + 0.102, split - 0.002)
-                    box("upper", s0, s1, front - 0.018, front, split + 0.002, top - 0.002)
+                        door(z + 0.102, split - 0.002, "tall")
+                    door(split + 0.002, top - 0.002, "low")
             elif kind == "wardrobe":
                 top = room.ceil_z - 0.03
                 front = depth - 0.05
                 box("dark", 0, length, 0, front - 0.02, z, top)  # carcass and plinth, seen through the gaps
+                if shaker:
+                    # doors only where they can open: a stretch another cupboard's end stands against (a corner) gets a
+                    # fixed panel and a filler instead, and each free run is hung in pairs that meet at their handles
+                    others = [(o["x"], o["y"], o["w"], o["d"]) for o in room.level["fixtures"] if o is not fx
+                              and o["type"] in ("wardrobe", "tall-units", "counter")]
+                    blocked = fitout.blocked_along((origin.x, origin.y), (u.x, u.y), (n.x, n.y), length, front, others)
+                    for b0, b1 in blocked:
+                        box("wardrobe", b0, b1, front - 0.02, front, z + 0.06, top - 0.003)
+                    for r0, r1, sides in fitout.door_runs(length, blocked):
+                        step = (r1 - r0) / len(sides)
+                        for i, side in enumerate(sides):
+                            s0, s1 = r0 + i * step + 0.002, r0 + (i + 1) * step - 0.002
+                            if top - z > 2.6:  # Shaker doors to 2.15 m with loft doors over them
+                                self._front(box, "wardrobe", s0, s1, front, z + 0.06, z + 2.15, True,
+                                            {"kind": "v", "side": side, "zc": z + 1.05, "length": 0.45}, t=0.02)
+                                self._front(box, "wardrobe", s0, s1, front, z + 2.154, top - 0.003, True,
+                                            {"kind": "v", "side": side, "zc": z + 2.154, "length": 0.12}, t=0.02)
+                            else:
+                                self._front(box, "wardrobe", s0, s1, front, z + 0.06, top - 0.003, True,
+                                            {"kind": "v", "side": side, "zc": z + 1.05, "length": 0.45}, t=0.02)
+                    continue
                 doors = max(2, round(length / 0.5))
                 step = length / doors
                 for i in range(doors):
@@ -2167,11 +2257,11 @@ class Interior:
                          # a tub's apron is clad in the room's own slab, else the vanity's finish
                          ("apron", pal.wall_tile(room.spec.get("wallTileKey", "bath")) if room.spec.get("wallTile") else pal.vanity),
                          ("glow", pal.led), ("console", pal.vanity), ("cistern", pal.vanity), ("hood", pal.steel),
-                         ("oven", None)):
+                         ("handle", pal.metal), ("oven", None)):
             if parts[key]:
                 mat = mat or pal.oven_glass
                 solid(f"fixtures-{key}-{room.id}", parts[key], mat, col,
-                      bevel={"ceramic": 0.03, "seat": 0.012, "tray": 0.002}.get(key, 0.003 if key in ("base", "upper", "vanity", "wardrobe", "top", "cistern", "apron", "hood") else 0.0),
+                      bevel={"ceramic": 0.03, "seat": 0.012, "tray": 0.002, "handle": 0.002}.get(key, 0.003 if key in ("base", "upper", "vanity", "wardrobe", "top", "cistern", "apron", "hood") else 0.0),
                       role="interior")
         for key, (boxes, rounds) in devices.items():
             mat = pal.appliance(key)
@@ -2216,6 +2306,386 @@ class Interior:
         """Windows and doors in the wall behind a counter running `length` from `origin` along u: (s0, s1, bottom, top)."""
         return fitout.openings_behind(room.level["openings"], (origin.x, origin.y), (u.x, u.y), length, SKIN + 0.06)
 
+    BOWL_DEEP = 0.2
+
+    # ---- designed vanities (`vanityDesign`, off by default): the 1 Kanal client's four bathroom references
+    def _vanity_design(self, room, fx, spec, box, origin, u, n, length, depth, z, col):
+        """A bathroom vanity drawn from a reference, in the room's own finishes: the vanity timber, the counter stone,
+        the basin ceramic, the room's metal for taps and the cove light for every glow.
+
+        style "slab": a thick floating timber slab wall to wall, a vessel basin on it at `basins` (m along it), a wall
+            spout, a backlit mirror with rounded corners (the powder room).
+        style "double": a floating cabinet with handleless doors either side of a lit open niche, a stone top, two
+            round vessel basins, wall spouts and two round backlit mirrors, lit underneath; `sinks: 1` for one basin and
+            one mirror, centred (Bath 2).
+        style "framed": the maintainer's drawing: a floating unit framed in stone, a timber panel over an open hollow
+            beside two drawers, a bowl basin on the stone top and an egg-shaped backlit mirror (Bath 4).
+        style "curved": rounded ends; a fluted stone band holding two basins cut into the stone top, drawers below, lit
+            underneath; one tall mirror with rounded corners, backlit, between two slim wall lights; `sinks: 1` for one
+            basin, centred (Bath 3).
+        style "slatted": a floating unit faced in vertical timber slats between timber ends, a thin stone top, a slim
+            rectangular basin on it with a wall spout, and a tall pill-shaped backlit mirror (Bath 1).
+        style "monolith": a thick floating block of the counter stone with a wide trough basin carved into it, over a
+            recessed timber drawer with light lines, a wall spout and a tall arched backlit mirror (the master bath).
+        """
+        pal = self.palette
+        style = spec["style"]
+        U3, N3, up = Vector((u.x, u.y, 0)), Vector((n.x, n.y, 0)), Vector((0, 0, 1))
+        name = f"vanity-{fx['id']}"
+
+        def W(s_, o_, zz):
+            p = origin + u * s_ + n * o_
+            return Vector((p.x, p.y, zz))
+
+        def plan(poly, z0, z1, mat, tag, holes=()):
+            pts = [tuple(origin + u * a + n * b) for a, b in poly]
+            hs = [[tuple(origin + u * a + n * b) for a, b in h] for h in holes]
+            return prism_object(f"{name}-{tag}", pts, hs, z0, z1, mat, col, bevel=False, role="interior")
+
+        def upright(poly, o0, o1, mat, tag):
+            """A plate whose outline is drawn on the wall (s, z), o0..o1 out from it."""
+            bm = bmesh.new()
+            back = [bm.verts.new(W(a, o0, b)) for a, b in poly]
+            front = [bm.verts.new(W(a, o1, b)) for a, b in poly]
+            bm.faces.new(back[::-1])
+            bm.faces.new(front)
+            k = len(poly)
+            for i in range(k):
+                bm.faces.new((back[i], back[(i + 1) % k], front[(i + 1) % k], front[i]))
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            me = bpy.data.meshes.new(f"{name}-{tag}")
+            bm.to_mesh(me)
+            bm.free()
+            me.materials.append(mat)
+            obj = bpy.data.objects.new(me.name, me)
+            obj["role"] = "interior"
+            col.objects.link(obj)
+
+        def mirror(poly, tag):  # backlit: a glow plate a little larger, then the glass standing off it
+            upright(offset_polygon(poly, 0.022), 0.002, 0.008, pal.led, f"{tag}-glow")
+            upright(poly, 0.018, 0.028, pal.mirror, tag)
+
+        def vessel(s_, o_, zb, r, h, tag):
+            prof = [(0.0, 0.0), (r * 0.5, 0.0), (r * 0.8, h * 0.12), (r * 0.96, h * 0.55), (r, h), (r - 0.007, h),
+                    (r * 0.9, h * 0.55), (r * 0.72, h * 0.2), (r * 0.4, h * 0.13), (0.0, h * 0.12)]
+            self._lathe(f"{name}-{tag}", prof, W(s_, o_, zb), pal.ceramic, col)
+            cylinders(f"{name}-{tag}-drain", [(W(s_, o_, zb + h * 0.12), up, 0.02, 0.004)], pal.steel, col)
+
+        def wall_spout(s_, zc, reach, tag):
+            cylinders(f"{name}-{tag}", [(W(s_, 0.0, zc), N3, 0.032, 0.008), (W(s_, 0.0, zc), N3, 0.011, reach),
+                                        (W(s_ + 0.11, 0.0, zc), N3, 0.022, 0.006), (W(s_ + 0.11, 0.0, zc), N3, 0.006, 0.07)],
+                      pal.steel, col)
+
+        def deck_mixer(s_, o_, ztop, reach, tag):
+            cylinders(f"{name}-{tag}", [(W(s_, o_, ztop), up, 0.02, 0.012), (W(s_, o_, ztop), up, 0.013, 0.2),
+                                        (W(s_, o_, ztop + 0.19), N3, 0.009, reach),
+                                        (W(s_ + 0.07, o_, ztop), up, 0.016, 0.06)], pal.steel, col)
+
+        if style == "slab":
+            d0, z1 = min(depth, 0.5), z + 0.86
+            box("vanity", 0, length, 0, d0, z + 0.74, z1)
+            box("glow", 0.03, length - 0.03, 0.04, d0 - 0.06, z + 0.732, z + 0.738)
+            for i, sb in enumerate(spec.get("basins", [length / 2])):
+                o_ = d0 * 0.52
+                vessel(sb, o_, z1, 0.2, 0.14, f"basin{i}")
+                wall_spout(sb, z + 1.08, o_ - 0.07, f"spout{i}")
+                mirror(fitout.rounded_rect(sb - 0.3, sb + 0.3, z + 1.22, z + 2.06, 0.08, 0.08), f"mirror{i}")
+        elif style == "double":
+            d0 = min(depth - 0.02, 0.5)
+            cx, nw = length / 2, min(0.45, length * 0.26)
+            for a, b in ((0.004, cx - nw / 2), (cx + nw / 2, length - 0.004)):  # two handleless doors a side
+                box("dark", a + 0.006, b - 0.006, 0, d0 - 0.02, z + 0.38, z + 0.8)  # each side's carcass, not the niche
+                m = (a + b) / 2
+                for c, d in ((a, m), (m, b)):
+                    box("vanity", c + 0.002, d - 0.002, d0 - 0.02, d0, z + 0.382, z + 0.798)
+            n0, n1 = cx - nw / 2, cx + nw / 2  # the open niche, lined in the timber and lit from its top
+            for b in ((n0, n0 + 0.018, 0, d0, z + 0.38, z + 0.8), (n1 - 0.018, n1, 0, d0, z + 0.38, z + 0.8),
+                      (n0, n1, 0, d0 - 0.01, z + 0.38, z + 0.4), (n0, n1, 0, 0.018, z + 0.38, z + 0.8)):
+                box("vanity", *b)
+            box("glow", n0 + 0.03, n1 - 0.03, 0.05, d0 - 0.08, z + 0.792, z + 0.797)
+            box("top", 0, length, 0, d0 + 0.01, z + 0.8, z + 0.84)
+            box("glow", 0.04, length - 0.04, 0.03, d0 - 0.05, z + 0.372, z + 0.378)
+            sinks = (length / 4, 3 * length / 4) if spec.get("sinks", 2) == 2 else (cx,)
+            r = min(0.2, length / 4 - 0.08) if len(sinks) == 2 else 0.21
+            rm = min(0.33, length / 4 - 0.05) if len(sinks) == 2 else min(0.4, length / 2 - 0.15)
+            for i, sb in enumerate(sinks):
+                o_ = d0 * 0.55
+                vessel(sb, o_, z + 0.84, r, 0.13, f"basin{i}")
+                wall_spout(sb, z + 1.05, o_ - 0.06, f"spout{i}")
+                mirror(fitout.circle(sb, z + 1.62, rm), f"mirror{i}")
+        elif style == "framed":
+            # the maintainer's drawing: a floating unit framed in the counter stone, split by a slim stone divider; on
+            # the left a timber panel over an open hollow, on the right two timber drawers; a bowl basin on the stone
+            # top under an egg-shaped backlit mirror
+            d0, cx = min(depth - 0.02, 0.5), length / 2
+            z0, z1, t, rec = z + 0.38, z + 0.82, 0.04, 0.006
+            zm = (z0 + z1) / 2
+            for b in ((0, length, 0, d0 + 0.01, z1 - t, z1), (0, length, 0, d0, z0, z0 + t),  # top and bottom
+                      (0, t, 0, d0, z0, z1), (length - t, length, 0, d0, z0, z1),  # the two ends
+                      (cx - 0.012, cx + 0.012, 0, d0, z0 + t, z1 - t)):  # the slim divider
+                box("top", *b)
+            box("vanity", t, length - t, 0, 0.018, z0 + t, z1 - t)  # the back, timber, seen in the hollow
+            box("dark", cx + 0.012, length - t, 0.018, d0 - rec - 0.02, z0 + t, z1 - t)  # the drawers' carcass
+            box("dark", t, cx - 0.012, 0.018, d0 - rec - 0.02, zm, z1 - t)  # behind the panel
+            box("vanity", t, cx - 0.012, 0.018, d0 - rec, zm - 0.018, zm)  # the hollow's ceiling
+            box("vanity", t + 0.002, cx - 0.014, d0 - rec - 0.02, d0 - rec, zm + 0.002, z1 - t - 0.002)  # the panel
+            for a_, b_ in ((z0 + t + 0.002, zm - 0.003), (zm + 0.003, z1 - t - 0.002)):  # two drawers
+                box("vanity", cx + 0.014, length - t - 0.002, d0 - rec - 0.02, d0 - rec, a_, b_)
+            box("glow", t, length - t, 0.03, d0 - 0.05, z0 - 0.008, z0 - 0.002)
+            box("glow", t + 0.01, cx - 0.03, 0.04, d0 - 0.06, zm - 0.024, zm - 0.019)  # a light in the hollow
+            r = min(0.2, d0 / 2 - 0.04)
+            vessel(cx, d0 * 0.56, z1, r, 0.13, "basin")
+            deck_mixer(cx, 0.06, z1, d0 * 0.56 - 0.1, "mixer")
+            mirror(fitout.egg(cx, z + 1.6, min(0.32, length / 2 - 0.06), 0.46), "mirror")
+        elif style == "curved":
+            d0 = min(depth - 0.02, 0.55)
+            rc = min(0.22, d0 * 0.45)
+            band = fitout.front_rounded(0, length, 0, d0, rc)
+            plan(fitout.front_rounded(0.02, length - 0.02, 0, d0 - 0.03, rc - 0.01), z + 0.4, z + 0.62, pal.vanity, "drawers")
+            for k in (1, 2):  # three drawers: their joints across the front
+                box("dark", length * k / 3 - 0.002, length * k / 3 + 0.002, d0 - 0.032, d0 - 0.027, z + 0.4, z + 0.62)
+            plan(fitout.front_rounded(0.008, length - 0.008, 0, d0 - 0.008, rc - 0.003), z + 0.62, z + 0.8, pal.counter, "band")
+            flutes = [(W(a, b, z + 0.622), up, 0.0115, 0.176) for a, b in fitout.along_outline(band, 0.03, skip_back=True)]
+            cylinders(f"{name}-flutes", flutes, pal.counter, col)
+            holes, bowls = [], []
+            sinks = (length / 4, 3 * length / 4) if spec.get("sinks", 2) == 2 else (length / 2,)
+            hw = min(0.25, length / 4 - 0.07) if len(sinks) == 2 else min(0.3, length / 4)
+            for sb in sinks:
+                holes.append(fitout.rounded_rect(sb - hw, sb + hw, 0.1, d0 - 0.07, 0.05, 0.05))
+            plan(fitout.front_rounded(0, length, 0, d0 + 0.02, rc + 0.01), z + 0.8, z + 0.86, pal.counter, "top", holes)
+            for i, h in enumerate(holes):  # the basins carved from the same stone: a floor and walls round it
+                plan(h, z + 0.72, z + 0.735, pal.counter, f"bowl{i}")
+                plan(offset_polygon(h, 0.012), z + 0.735, z + 0.8, pal.counter, f"bowl{i}-wall", [h])
+                sb = sum(q[0] for q in h) / len(h)
+                cylinders(f"{name}-drain{i}", [(W(sb, d0 * 0.45, z + 0.735), up, 0.02, 0.003)], pal.steel, col)
+                deck_mixer(sb, 0.05, z + 0.86, 0.09, f"mixer{i}")
+            plan(fitout.front_rounded(0.05, length - 0.05, 0.03, d0 - 0.08, rc * 0.7), z + 0.392, z + 0.398, pal.led, "glow")
+            cx, mw = length / 2, min(0.9, length - 0.6)  # taller than wide, clear of the taps
+            mirror(fitout.rounded_rect(cx - mw / 2, cx + mw / 2, z + 1.13, z + 2.3, 0.32, 0.08), "mirror")
+            for sl in (cx - mw / 2 - 0.17, cx + mw / 2 + 0.17):  # slim wall lights: a glowing tube between brass caps
+                box("steel", sl - 0.022, sl + 0.022, 0, 0.03, z + 1.5, z + 1.84)
+                cylinders(f"{name}-sconce-{sl:.2f}", [(W(sl, 0.065, z + 1.5), up, 0.038, 0.02),
+                                                       (W(sl, 0.065, z + 1.82), up, 0.038, 0.02)], pal.steel, col)
+                cylinders(f"{name}-sconce-glow-{sl:.2f}", [(W(sl, 0.065, z + 1.52), up, 0.034, 0.3)], pal.led, col)
+                box("steel", sl - 0.012, sl + 0.012, 0.03, 0.065, z + 1.66, z + 1.68)
+        elif style == "slatted":
+            d0, cx = min(depth - 0.02, 0.48), length / 2
+            z0, z1, e = z + 0.42, z + 0.8, 0.018
+            box("dark", e, length - e, 0, d0 - 0.03, z0, z1)  # dark behind the slats' gaps
+            for a, b in ((0, e), (length - e, length)):
+                box("vanity", a, b, 0, d0, z0, z1)
+            k = max(1, round((length - 2 * e) / 0.034))
+            step = (length - 2 * e) / k
+            for i in range(k):  # push-to-open fronts behind vertical slats with 7 mm gaps
+                a = e + i * step
+                box("vanity", a + 0.0035, a + step - 0.0035, d0 - 0.03, d0 - 0.004, z0 + 0.002, z1 - 0.003)
+            box("top", 0, length, 0, d0 + 0.012, z1, z1 + 0.03)
+            box("glow", 0.04, length - 0.04, 0.03, d0 - 0.06, z0 - 0.008, z0 - 0.002)
+            zt, oc, hw, hd = z1 + 0.03, d0 * 0.54, min(0.27, length / 2 - 0.12), 0.17
+            rim = fitout.rounded_rect(cx - hw, cx + hw, oc - hd, oc + hd, 0.045, 0.045)
+            inner = offset_polygon(rim, -0.011)
+            plan(rim, zt, zt + 0.12, pal.ceramic, "basin", [inner])
+            plan(inner, zt, zt + 0.018, pal.ceramic, "basin-floor")
+            cylinders(f"{name}-drain", [(W(cx, oc, zt + 0.018), up, 0.02, 0.003)], pal.steel, col)
+            wall_spout(cx, z + 1.07, oc - 0.06, "spout")
+            mirror(fitout.rounded_rect(cx - 0.3, cx + 0.3, z + 1.18, z + 2.22, 0.296, 0.296), "mirror")
+        elif style == "monolith":
+            d0, cx = min(depth - 0.02, 0.52), length / 2
+            zt0, zt1 = z + 0.7, z + 0.86  # a 16 cm block of the counter stone
+            hw = min(0.36, length / 2 - 0.15)
+            trough = fitout.rounded_rect(cx - hw, cx + hw, 0.11, d0 - 0.07, 0.05, 0.05)
+            plan([(0, 0), (length, 0), (length, d0), (0, d0)], zt0, zt1, pal.counter, "block", [trough])
+            plan(trough, zt0 + 0.02, zt0 + 0.035, pal.counter, "trough-floor")
+            oc = (0.11 + d0 - 0.07) / 2
+            cylinders(f"{name}-drain", [(W(cx, oc, zt0 + 0.035), up, 0.024, 0.003)], pal.steel, col)
+            a, b = 0.07, length - 0.07  # the drawer, set back under the stone
+            box("dark", a, b, 0, d0 - 0.09, z + 0.48, zt0)
+            box("vanity", a, b, d0 - 0.09, d0 - 0.07, z + 0.482, zt0 - 0.012)
+            box("glow", a, b, d0 - 0.07, d0 - 0.03, zt0 - 0.005, zt0 - 0.001)  # a light line down the drawer front
+            box("glow", a + 0.04, b - 0.04, 0.04, d0 - 0.13, z + 0.472, z + 0.478)
+            wall_spout(cx, z + 1.0, oc - 0.05, "spout")
+            mirror(fitout.rounded_rect(cx - 0.34, cx + 0.34, z + 1.12, z + 2.3, 0.336, 0.04), "mirror")
+        else:
+            raise InteriorError(f"vanityDesign: unknown style {style}")
+
+    @staticmethod
+    def _lathe(name, profile, centre, mat, col, steps=48):
+        """A round solid turned from a profile of (radius, height) points about a vertical axis at `centre`."""
+        bm = bmesh.new()
+        vs = [bm.verts.new((centre.x + r, centre.y, centre.z + h)) for r, h in profile]
+        es = [bm.edges.new((vs[i], vs[i + 1])) for i in range(len(vs) - 1)]
+        bmesh.ops.spin(bm, geom=vs + es, cent=centre, axis=(0, 0, 1), angle=2 * math.pi, steps=steps, use_merge=True)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        for f in bm.faces:
+            f.smooth = True
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(mat)
+        obj = bpy.data.objects.new(name, me)
+        obj["role"] = "interior"
+        col.objects.link(obj)
+        return obj
+
+    @staticmethod
+    def _frame(fx):
+        """A wall-backed fixture's frame as fixtures() lays it out: origin, u along it, n out from its wall, its length
+        and depth, already clear of the painted wall."""
+        back = fx["back"]
+        length, depth = (fx["d"], fx["w"]) if back in ("left", "right") else (fx["w"], fx["d"])
+        (ox, oy), (nx, ny) = fitout.facing(fx)[1], fitout.facing(fx)[0]
+        if back == "left":
+            origin, u = Vector((fx["x"], fx["y"])), Vector((0, 1))
+        elif back == "right":
+            origin, u = Vector((fx["x"] + fx["w"], fx["y"])), Vector((0, 1))
+        elif back == "front":
+            origin, u = Vector((fx["x"], fx["y"])), Vector((1, 0))
+        else:
+            origin, u = Vector((fx["x"], fx["y"] + fx["d"])), Vector((1, 0))
+        n = Vector((nx, ny))
+        if not fx.get("detached"):
+            origin, depth = origin + n * 0.018, depth - 0.018
+        return origin, u, n, length, depth
+
+    @staticmethod
+    def _bowl(length, depth):
+        """An undermount sink's opening in its own frame (s0, s1, o0, o1), and the bowls under it as (s0, s1): one, or a
+        large and a small one when the sink is over a metre long."""
+        b = (0.05, length - 0.05, 0.09, depth - 0.06)
+        if b[1] - b[0] > 0.9:
+            split = b[0] + (b[1] - b[0]) * 0.58
+            return b, [(b[0], split - 0.012), (split + 0.012, b[1])]
+        return b, [(b[0], b[1])]
+
+    def _sink_holes(self, room, fx, origin, u, n, length, depth):
+        """The openings of the undermount sinks set into a counter (`sinkStyle`), in the counter's frame."""
+        if room.spec.get("sinkStyle") != "undermount":
+            return []
+        out = []
+        for sk in room.level["fixtures"]:
+            if sk["type"] != "sink" or not (fx["x"] - 0.01 <= sk["x"] + sk["w"] / 2 <= fx["x"] + fx["w"] + 0.01
+                                            and fx["y"] - 0.01 <= sk["y"] + sk["d"] / 2 <= fx["y"] + fx["d"] + 0.01):
+                continue
+            so, su, sn, sl, sd = self._frame(sk)
+            (s0, s1, o0, o1), _ = self._bowl(sl, sd)
+            pts = [so + su * a + sn * b for a in (s0, s1) for b in (o0, o1)]
+            ss = [(p - origin).dot(u) for p in pts]
+            oo = [(p - origin).dot(n) for p in pts]
+            out.append((max(min(ss), 0.0), min(max(ss), length), max(min(oo), 0.0), min(max(oo), depth)))
+        return out
+
+    def _undermount_sink(self, room, fx, devices, origin, u, n, length, depth, z, col):
+        """`sinkStyle: "undermount"` (off by default): a brushed-steel bowl (or a large and a small one) under an opening
+        cut in the stone top, with a drain in each, and a gooseneck mixer with a side lever behind it."""
+        steel = devices.setdefault("steel", ([], []))[0]
+        rounds = devices.setdefault("steel-dark", ([], []))[1]
+        (b0, b1, c0, c1), bowls = self._bowl(length, depth)
+        zt, t = z + 0.87, 0.006
+        zb = zt - self.BOWL_DEEP
+        for s0, s1 in bowls:
+            steel += [fbox(origin, u, n, s0, s1, c0, c1, zb - t, zb),  # the floor of the bowl
+                      fbox(origin, u, n, s0, s1, c0, c0 + t, zb, zt), fbox(origin, u, n, s0, s1, c1 - t, c1, zb, zt),
+                      fbox(origin, u, n, s0, s0 + t, c0, c1, zb, zt), fbox(origin, u, n, s1 - t, s1, c0, c1, zb, zt)]
+            if s0 > b0:  # the web between two bowls, below the stone
+                steel.append(fbox(origin, u, n, s0 - 0.024, s0, c0, c1, zb, zt - 0.03))
+            p = origin + u * ((s0 + s1) / 2) + n * ((c0 + c1) / 2 + 0.04)
+            rounds += [(Vector((p.x, p.y, zb)), Vector((0, 0, 1)), 0.045, 0.002),
+                       (Vector((p.x, p.y, zb + 0.002)), Vector((0, 0, 1)), 0.03, 0.001)]
+        # the mixer: behind the (larger) bowl, its spout reaching over the bowl's middle
+        s, ot, top = (bowls[0][0] + bowls[0][1]) / 2, c0 / 2, z + 0.9
+        base = origin + u * s + n * ot
+        satin = devices.setdefault("steel", ([], []))[1]
+        satin += [(Vector((base.x, base.y, top)), Vector((0, 0, 1)), 0.026, 0.045)]
+        side = base + u * 0.026
+        satin += [(Vector((side.x, side.y, top + 0.03)), Vector((u.x, u.y, 0)), 0.012, 0.022),  # the lever's hub
+                  (Vector((side.x, side.y, top + 0.03)) + Vector((u.x, u.y, 0)) * 0.018, Vector((u.x, u.y, 0.35)).normalized(), 0.0065, 0.09)]
+        h, r = top + 0.34, 0.1
+        path = [(0.0, top + 0.04), (0.0, h)]
+        path += [(r - r * math.cos(a), h + r * math.sin(a)) for a in (math.pi * k / 24 for k in range(1, 25))]
+        path.append((2 * r, h - 0.05))
+        pts = [base + n * o for o, _ in path]
+        self._tube(f"tap-{fx['id']}", [(p.x, p.y, zz) for p, (_, zz) in zip(pts, path)], 0.0125, self.palette.satin, col)
+        tip = base + n * (2 * r)
+        satin.append((Vector((tip.x, tip.y, h - 0.07)), Vector((0, 0, 1)), 0.0155, 0.025))
+
+    @staticmethod
+    def _tube(name, pts, radius, mat, col):
+        """A round tube along a polyline (a tap's gooseneck), made from a bevelled curve and kept as a smooth mesh."""
+        cu = bpy.data.curves.new(name, "CURVE")
+        cu.dimensions = "3D"
+        cu.bevel_depth, cu.bevel_resolution, cu.use_fill_caps = radius, 4, True
+        sp = cu.splines.new("POLY")
+        sp.points.add(len(pts) - 1)
+        for i, p in enumerate(pts):
+            sp.points[i].co = (p[0], p[1], p[2], 1.0)
+        tmp = bpy.data.objects.new(name + "-curve", cu)
+        col.objects.link(tmp)
+        dg = bpy.context.evaluated_depsgraph_get()
+        me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+        bpy.data.objects.remove(tmp)
+        bpy.data.curves.remove(cu)
+        for poly in me.polygons:
+            poly.use_smooth = True
+        me.materials.clear()
+        me.materials.append(mat)
+        obj = bpy.data.objects.new(name, me)
+        obj["role"] = "interior"
+        col.objects.link(obj)
+        return obj
+
+    def _pyramid_hood(self, room, devices, parts, origin, u, n, length, z):
+        """`hoodStyle: "pyramid"` (off by default): a brushed-steel chimney hood over a hob, as fitted over gas hobs: a
+        canopy with a straight front band and sloping sides narrowing to a two-part telescopic flue up to the ceiling, a
+        row of push buttons on the band, baffle filters and two lamps underneath."""
+        def taper(lo, hi):  # a solid whose bottom and top are different rectangles (s0, s1, o0, o1, z)
+            b, t = fbox(origin, u, n, *lo[:4], lo[4], lo[4]), fbox(origin, u, n, *hi[:4], hi[4], hi[4])
+            return b[:4] + t[4:]
+
+        steel = devices.setdefault("steel", ([], []))[0]
+        dark = devices.setdefault("steel-dark", ([], []))[0]
+        c = length / 2
+        s0, s1, deep = -0.03, length + 0.03, 0.5
+        cz = z + 1.56  # 0.66 m over the burners
+        band = cz + 0.06
+        rise = cz + 0.38
+        fw, fd = 0.14, 0.24  # the flue's half width and depth
+        steel.append(fbox(origin, u, n, s0, s1, 0.0, deep, cz, band))  # the front band
+        steel.append(taper((s0, s1, 0.0, deep, band), (c - fw - 0.01, c + fw + 0.01, 0.0, fd + 0.02, rise)))  # the canopy
+        ceiling = room.ceil_z - 0.002
+        joint = (rise + ceiling) / 2
+        steel.append(fbox(origin, u, n, c - fw, c + fw, 0.0, fd, rise, joint + 0.02))  # the lower flue, inside the upper
+        steel.append(fbox(origin, u, n, c - fw - 0.004, c + fw + 0.004, 0.0, fd + 0.004, joint, ceiling))
+        for k in range(4):  # push buttons at the right of the band
+            b = s1 - 0.09 - k * 0.04
+            dark.append(fbox(origin, u, n, b - 0.012, b + 0.012, deep, deep + 0.003, cz + 0.02, cz + 0.04))
+        for f0, f1 in ((s0 + 0.06, c - 0.015), (c + 0.015, s1 - 0.06)):  # two baffle filters under the canopy
+            dark.append(fbox(origin, u, n, f0, f1, 0.07, deep - 0.1, cz - 0.003, cz))
+        for lamp in (s0 + 0.12, s1 - 0.12):
+            parts["glow"].append(fbox(origin, u, n, lamp - 0.03, lamp + 0.03, deep - 0.08, deep - 0.03, cz - 0.004, cz - 0.001))
+
+    @staticmethod
+    def _front(box, key, s0, s1, front, z0, z1, shaker, handle=None, t=0.018, recess=0.008):
+        """A door or drawer front (fitout.front_boxes) with its face at `front`: the frame `t` deep, the panel recessed
+        `recess` behind it, and any bar handle on standoffs in the metal finish."""
+        layers = {"frame": (key, front - t, front), "panel": (key, front - t, front - recess),
+                  "post": ("handle", front, front + fitout.BAR_STANDOFF),
+                  "bar": ("handle", front + fitout.BAR_STANDOFF, front + fitout.BAR_STANDOFF + fitout.BAR_T)}
+        for layer, a0, a1, b0, b1 in fitout.front_boxes(s0, s1, z0, z1, shaker, handle):
+            k, o0, o1 = layers[layer]
+            box(k, a0, a1, o0, o1, b0, b1)
+
+    @staticmethod
+    def _sinks(room, fx, origin, u, length, margin=0.05):
+        """Where the sinks set into a counter lie along it, (s0, s1) with a margin, when the room keeps wall units off
+        them (`clearOverSinks`, off by default)."""
+        if not room.spec.get("clearOverSinks"):
+            return []
+        sinks = [(h["x"], h["y"], h["w"], h["d"]) for h in room.level["fixtures"] if h["type"] == "sink"
+                 and fx["x"] - 0.01 <= h["x"] + h["w"] / 2 <= fx["x"] + fx["w"] + 0.01
+                 and fx["y"] - 0.01 <= h["y"] + h["d"] / 2 <= fx["y"] + fx["d"] + 0.01]
+        return fitout.spans_along((origin.x, origin.y), (u.x, u.y), length, sinks, margin)
+
     @staticmethod
     def _hobs(room, fx, origin, u, length, margin=0.05):
         """Where the hobs set into a counter lie along it, (s0, s1) with a margin, when the room has a hood over them."""
@@ -2230,20 +2700,34 @@ class Interior:
         """A handleless counter: flat fronts opened from a recessed groove under a thin stone top, the top running down
         a free end as a waterfall, a stone slab splashback, and wall units to the ceiling with a light line beneath."""
         spec = room.spec
+        shaker = self.opt(room, "fronts") == "shaker"
         front = depth - 0.02
         box("dark", 0.0, length, 0.06, depth - 0.07, z, z + 0.1)  # recessed plinth
-        box("dark", 0, length, 0, front - 0.018, z + 0.1, z + 0.87)  # the carcass, seen in the gaps and the groove
+        holes = self._sink_holes(room, fx, origin, u, n, length, depth)
+        # the carcass, seen in the gaps and the groove: lower under a sink's bowl
+        for c0, c1, low in fitout.split_runs(length, [(h[0], h[1]) for h in holes]):
+            box("dark", c0, c1, 0, front - 0.018, z + 0.1, z + 0.87 - (self.BOWL_DEEP + 0.012 if low else 0.0))
         mods = max(1, round(length / 0.6))
         w = length / mods
+        if fx.get("plain"):  # fixtureEdits: the end of a run, a plain panel with no doors or drawers
+            box("base", 0.0015, length - 0.0015, front - 0.018, front, z + 0.102, z + 0.82)
+            mods = 0
         for i in range(mods):
             s0, s1 = i * w + 0.0015, (i + 1) * w - 0.0015
             if i % 3 == 0 and w <= 0.9:  # a pair of deep drawers, the upper one opened from the groove under the top
                 for z0, z1 in ((z + 0.102, z + 0.43), (z + 0.462, z + 0.82)):
-                    box("base", s0, s1, front - 0.018, front, z0, z1)
+                    if shaker:  # framed, with a bar on the top rail
+                        self._front(box, "base", s0, s1, front, z0, z1, True, {"kind": "h", "length": 0.3})
+                    else:
+                        box("base", s0, s1, front - 0.018, front, z0, z1)
+            elif shaker:  # a framed door with a bar near its top, at the edge away from its hinge
+                self._front(box, "base", s0, s1, front, z + 0.102, z + 0.82, True,
+                            {"kind": "v", "side": "hi" if i % 2 else "lo", "zc": z + 0.82, "length": 0.16})
             else:
                 box("base", s0, s1, front - 0.018, front, z + 0.102, z + 0.82)
         top1 = z + 0.9
-        box("top", 0, length, 0, depth, z + 0.87, top1)
+        for t0, t1, o0, o1 in fitout.top_pieces(length, depth, holes):  # the stone, cut round any undermount sink
+            box("top", t0, t1, o0, o1, z + 0.87, top1)
         if spec.get("waterfall"):
             for end in (0.0, length):
                 out = -0.25 if end == 0.0 else 0.25
@@ -2274,7 +2758,8 @@ class Interior:
         if upper:
             # wall units to the ceiling, either side of any window or door they would cover
             zb, zt = z + 1.45, room.ceil_z - 0.005
-            clear = [(o0 - 0.05, o1 + 0.05) for o0, o1, _, top in behind if top > zb] + self._hobs(room, fx, origin, u, length)
+            clear = [(o0 - 0.05, o1 + 0.05) for o0, o1, _, top in behind if top > zb] + self._hobs(room, fx, origin, u, length) \
+                + self._sinks(room, fx, origin, u, length)
             # `upperFrom` on the fixture (fixtureEdits, off by default): the plan coordinate, along the run, where the wall
             # units start when they carry on past the counter's start into the corner over the counter it meets
             ax = 0 if abs(u.x) > 0.5 else 1
@@ -2282,11 +2767,26 @@ class Interior:
             spans = self._gaps(length + lead, [(c0 + lead, c1 + lead) for c0, c1 in clear], least=0.3)
             for s0, s1 in [(a - lead, b - lead) for a, b in spans]:
                 run = s1 - s0
-                box("dark", s0, s1, 0, 0.33 - 0.018, zb, zt)
+                if shaker:  # finished ends in the units' timber where a run stops (beside a hood or a window)
+                    box("dark", s0 + 0.016, s1 - 0.016, 0, 0.33 - 0.018, zb, zt)
+                    for e0 in (s0, s1 - 0.016):
+                        box("upper", e0, e0 + 0.016, 0, 0.33 - 0.018, zb, zt)
+                else:
+                    box("dark", s0, s1, 0, 0.33 - 0.018, zb, zt)
                 ups = max(1, round(run / 0.5))
                 uw = run / ups
                 for i in range(ups):
-                    box("upper", s0 + i * uw + 0.0015, s0 + (i + 1) * uw - 0.0015, 0.33 - 0.018, 0.33, zb + 0.002, zt - 0.002)
+                    a0, a1 = s0 + i * uw + 0.0015, s0 + (i + 1) * uw - 0.0015
+                    if not shaker:
+                        box("upper", a0, a1, 0.33 - 0.018, 0.33, zb + 0.002, zt - 0.002)
+                        continue
+                    # framed doors, in two tiers when the units are tall, each with a bar at its foot
+                    side = "hi" if i % 2 else "lo"
+                    zs = zb + 0.9 if zt - zb > 1.2 else None
+                    for t0, t1, bar in (((zb + 0.002, zs - 0.0015, 0.16), (zs + 0.0015, zt - 0.002, 0.12)) if zs
+                                        else ((zb + 0.002, zt - 0.002, 0.16),)):
+                        self._front(box, "upper", a0, a1, 0.33, t0, t1, True,
+                                    {"kind": "v", "side": side, "zc": t0, "length": bar})
                 box("glow", s0 + 0.03, s1 - 0.03, 0.27, 0.3, zb - 0.005, zb)
                 at = origin + u * ((s0 + s1) / 2) + n * 0.28
                 self.lights.append({"kind": "wash", "room": room.id, "at": (at.x, at.y, zb - 0.02), "length": max(0.3, run - 0.1),
@@ -2821,11 +3321,16 @@ class Interior:
         cy = sum((poly[i][1] + poly[i - 1][1]) * (poly[i - 1][0] * poly[i][1] - poly[i][0] * poly[i - 1][1]) for i in range(len(poly))) / (6 * area)
         if "at" in pd:
             cx, cy = pd["at"]
+        along_x = (max(xs) - min(xs)) >= (max(ys) - min(ys))
+        u = Vector((1, 0)) if along_x else Vector((0, 1))
+        if pd.get("style") == "wave":
+            if pd.get("along") in ("x", "y"):  # turned to face the views that look along the void's longer side
+                u = Vector((1, 0)) if pd["along"] == "x" else Vector((0, 1))
+            self._wave_chandelier(pd, v["id"], cx, cy, u, floor_z, top, col)
+            return
         if pd.get("model"):
             self._chandelier(pd, v["id"], cx, cy, floor_z, top, col)
             return
-        along_x = (max(xs) - min(xs)) >= (max(ys) - min(ys))
-        u = Vector((1, 0)) if along_x else Vector((0, 1))
         n = Vector((-u.y, u.x))
         L = pd.get("length", 2.4)
         origin = Vector((cx, cy)) - u * (L / 2)
@@ -2868,6 +3373,69 @@ class Interior:
         d0, d1 = meta["drum"]  # low in the drum, well below the disc, among the crystals it lights
         self.lights.append({"kind": "chandelier", "room": vid, "at": (cx, cy, z0 + (d0 + 0.25 * (d1 - d0)) * s),
                             "radius": pd.get("lightRadius", 0.1)})
+
+    def _wave_chandelier(self, pd, vid, cx, cy, u, floor_z, top, col):
+        """`pendant.style: "wave"` (off by default): a crystal rain chandelier, its drops ending in a wave
+        (wave_chandelier.py). A polished steel canopy `length` by `width` sits on the void's ceiling with five downlights
+        in its underside; fine steel wires hang from it to faceted crystal beads and balls, the lowest `height` above the
+        hall floor, the wave `amplitude` high. It runs along the void's longer side, or along `along` ("x" or "y"). The downlights shine through the
+        crystals, as the fitting's own GU10 spots do, so the drops sparkle and the hall below is lit."""
+        from . import wave_chandelier as wave
+        L, W = pd.get("length", 1.5), pd.get("width", 0.45)
+        under = top - 0.075  # the canopy's underside
+        drop = pd["drop"] if "drop" in pd else under - (floor_z + pd.get("height", 3.0))
+        if drop < 0.6:
+            raise InteriorError(f"pendant: the wave chandelier's drop of {drop:.2f} m is too short for its crystals")
+        plan = wave.layout(L, W, drop, pd.get("amplitude", 0.14))
+        n = Vector((-u.y, u.x))
+
+        def at(s, t, z):
+            p = Vector((cx, cy)) + u * s + n * t
+            return Vector((p.x, p.y, z))
+
+        chrome = plain("chandelier-chrome", (0.9, 0.9, 0.89), 0.02, spec=0.8, metal=1.0)
+        lamp = plain("chandelier-lamp", (0.9, 0.85, 0.75), 0.4,
+                     emission=(tuple(self.cfg["lights"].get("color", (1.0, 0.86, 0.7))), pd.get("glow", 25.0)))
+        o = Vector((cx, cy)) - u * (L / 2 + 0.03) - n * (W / 2 + 0.03)
+        body = [fbox(o, u, n, 0, L + 0.06, 0, W + 0.06, under, top - 0.016),  # the canopy
+                fbox(o, u, n, 0.03, L + 0.03, 0.03, W + 0.03, top - 0.017, top - 0.003)]  # its ceiling plate
+        dark = []
+        for end in (0.2, L - 0.1):  # two rows of vent slots in the front face, as on the fitting
+            for k in range(6):
+                a = end + k * 0.016
+                dark.append(fbox(o, u, n, a, a + 0.006, -0.0015, 0.001, under + 0.022, under + 0.044))
+        solid(f"chandelier-canopy-{vid}", body, chrome, col, bevel=0.004, role="interior")
+        solid(f"chandelier-vents-{vid}", dark, self.palette.dark, col, role="interior")
+        down, rings, lenses = Vector((0, 0, -1)), [], []
+        for s, t in plan["lamps"]:
+            rings.append((at(s, t, under + 0.001), down, 0.042, 0.006))
+            lenses.append((at(s, t, under - 0.004), down, 0.03, 0.002))
+            self.lights.append({"kind": "chandelier", "room": vid, "at": tuple(at(s, t, under - 0.02)),
+                                "radius": 0.06, "cone": pd.get("cone", 60), "share": 1 / len(plan["lamps"])})
+        cylinders(f"chandelier-rings-{vid}", rings, chrome, col)
+        cylinders(f"chandelier-lenses-{vid}", lenses, lamp, col)
+
+        wires, glass = bmesh.new(), bmesh.new()
+        for st in plan["strands"]:
+            highest = min(c[0] - c[1] for c in st["crystals"])
+            bmesh.ops.create_cone(wires, cap_ends=False, segments=5, radius1=0.0005, radius2=0.0005, depth=highest,
+                                  matrix=Matrix.Translation(at(st["s"], st["t"], under - highest / 2)))
+            for depth, r, kind in st["crystals"]:
+                # faceted: balls as a twice-divided icosahedron, beads as a once-divided one pressed flat
+                m = Matrix.Translation(at(st["s"], st["t"], under - depth))
+                if kind == "bead":
+                    m = m @ Matrix.Diagonal((1.0, 1.0, 0.6, 1.0))
+                bmesh.ops.create_icosphere(glass, subdivisions=2 if kind == "ball" else 1, radius=r, matrix=m)
+        for bm, name, mat in ((wires, "wires", chrome), (glass, "glass", materials.get("crystal"))):
+            for f in bm.faces:
+                f.smooth = False
+            me = bpy.data.meshes.new(f"chandelier-{name}-{vid}")
+            bm.to_mesh(me)
+            bm.free()
+            me.materials.append(mat)
+            obj = bpy.data.objects.new(me.name, me)
+            obj["role"] = "interior"
+            col.objects.link(obj)
 
     # ---- feature walls: fluted timber, a stone media wall, a fabric headboard wall; and tone-on-tone panelling
     def _clear_of_fixtures(self, room, e, s0, s1, depth=0.15):

@@ -97,7 +97,9 @@ class Hood(unittest.TestCase):
         for slug in ("1-kanal", "2-kanal"):
             cfg = config(slug)
             self.assertTrue(cfg["roomTypes"]["kitchen"].get("hood"), slug)
-            others = [k for k, s in cfg["roomTypes"].items() if k != "kitchen"] + list(cfg.get("rooms", {}))
+            # the 1 Kanal raw kitchen too, from the client's third round (17 Dec 2026)
+            hooded = {"kitchen", "back-kitchen"} if slug == "1-kanal" else {"kitchen"}
+            others = [k for k, s in cfg["roomTypes"].items() if k not in hooded] + list(cfg.get("rooms", {}))
             self.assertFalse([k for k in others if ({**cfg["roomTypes"], **cfg.get("rooms", {})}[k]).get("hood")], slug)
 
     def test_the_one_kanal_hob_wall_carries_the_wall_units(self):

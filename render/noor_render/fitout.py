@@ -191,3 +191,168 @@ def dogleg_rail(steps, floor_z, inset=0.035, lift=0.025, beyond=0.0):
     if beyond:
         line.append((b1 - up * beyond, l2, floor_z))
     return [(a, o, z) if ax == "x" else (o, a, z) for a, o, z in line]
+
+
+# ---- Shaker fronts (style "fronts": "shaker", off by default): a frame of stiles and rails round a recessed panel
+FRONT_FRAME = 0.065  # stile and rail width, m
+BAR_STANDOFF, BAR_T, BAR_W = 0.022, 0.012, 0.012  # a bar handle: its standoff, its own depth and width, m
+
+
+def front_boxes(s0, s1, z0, z1, shaker=True, handle=None, frame=FRONT_FRAME):
+    """One door or drawer front spanning s0..s1 along its run and z0..z1, as (layer, s0, s1, z0, z1) boxes. Layers:
+    "frame" (the full-depth stiles and rails, or the whole slab when not Shaker or too small for a frame), "panel" (the
+    recessed centre, inside the frame, so no two boxes overlap), "bar" and "post" (a bar handle on two standoffs).
+
+    `handle` is a dict: {"kind": "v", "side": "lo" or "hi", "zc": z centre, "length"} for a vertical bar on the stile at
+    that end of the run, or {"kind": "h", "length"} for a horizontal bar centred on the top rail (bar_boxes)."""
+    out = []
+    w, h = s1 - s0, z1 - z0
+    f = min(frame, 0.2 * min(w, h))
+    if shaker and f >= 0.03:
+        out += [("frame", s0, s0 + f, z0, z1), ("frame", s1 - f, s1, z0, z1),
+                ("frame", s0 + f, s1 - f, z0, z0 + f), ("frame", s0 + f, s1 - f, z1 - f, z1),
+                ("panel", s0 + f, s1 - f, z0 + f, z1 - f)]
+    else:
+        f = 0.04
+        out.append(("frame", s0, s1, z0, z1))
+    if handle:
+        out += bar_boxes(s0, s1, z0, z1, f, handle)
+    return out
+
+
+def bar_boxes(s0, s1, z0, z1, f, handle):
+    """A bar handle on a front: vertical on the stile at its `side`, centred at `zc` (clamped inside the front), or
+    horizontal along the top rail, at most half the front's width."""
+    length = handle["length"]
+    if handle["kind"] == "v":
+        sc = s0 + f / 2 if handle["side"] == "lo" else s1 - f / 2
+        length = min(length, (z1 - z0) - 0.06)
+        zc = min(max(handle["zc"], z0 + 0.03 + length / 2), z1 - 0.03 - length / 2)
+        a0, a1, b0, b1 = sc - BAR_W / 2, sc + BAR_W / 2, zc - length / 2, zc + length / 2
+        posts = [(a0, a1, b0 + 0.012, b0 + 0.012 + BAR_W), (a0, a1, b1 - 0.012 - BAR_W, b1 - 0.012)]
+    else:
+        length = min(length, (s1 - s0) * 0.5)
+        mid = (s0 + s1) / 2
+        zc = z1 - f / 2
+        a0, a1, b0, b1 = mid - length / 2, mid + length / 2, zc - BAR_W / 2, zc + BAR_W / 2
+        posts = [(a0 + 0.012, a0 + 0.012 + BAR_W, b0, b1), (a1 - 0.012 - BAR_W, a1 - 0.012, b0, b1)]
+    return [("bar", a0, a1, b0, b1)] + [("post", *p) for p in posts]
+
+
+
+def blocked_along(origin, u, n, length, front, rects, reach=0.15):
+    """Where other fixtures (x, y, w, d) stand in front of a run's face at `front` (out along n from `origin`): the
+    (s0, s1) stretches along it, within 0..length, that a door could not swing open from. A cupboard meeting another at a
+    corner has the other's end against its face there."""
+    out = []
+    for x, y, w, d in rects:
+        corners = [(px - origin[0], py - origin[1]) for px in (x, x + w) for py in (y, y + d)]
+        ss = [cx * u[0] + cy * u[1] for cx, cy in corners]
+        oo = [cx * n[0] + cy * n[1] for cx, cy in corners]
+        if min(oo) >= front + reach or max(oo) <= front - 0.01:
+            continue
+        s0, s1 = max(min(ss), 0.0), min(max(ss), length)
+        if s1 - s0 > 0.01:
+            out.append((s0, s1))
+    return sorted(out)
+
+
+def door_runs(length, blocked, filler=0.05, door=0.5):
+    """The runs of doors along a cupboard 0..length, leaving out the `blocked` stretches and a filler beside each, as
+    (r0, r1, sides): one handle side ("lo" or "hi" end of each door) per door. Doors hang in pairs whose handles meet;
+    an odd door hangs at a blocked end (a corner), hinged there with its handle away from it, else at the run's far end."""
+    cover = [(max(b0 - filler, 0.0), min(b1 + filler, length)) for b0, b1 in blocked]
+    runs = gaps(length, cover, least=0.25)
+    out = []
+    for r0, r1 in runs:
+        count = max(1, round((r1 - r0) / door))
+        pairs = ["hi", "lo"] * (count // 2)
+        if count % 2 == 0:
+            sides = pairs
+        elif any(abs(r0 - c1) < 1e-6 for _, c1 in cover):  # a corner before the run: the odd door goes there
+            sides = ["hi"] + pairs
+        else:
+            sides = pairs + ["lo"]
+        out.append((r0, r1, sides))
+    return out
+
+
+def split_runs(length, spans):
+    """0..length cut where `spans` (s0, s1) begin and end, as (c0, c1, inside a span)."""
+    cuts = sorted({0.0, length, *(min(max(c, 0.0), length) for sp in spans for c in sp)})
+    out = []
+    for c0, c1 in zip(cuts, cuts[1:]):
+        if c1 - c0 > 1e-6:
+            mid = (c0 + c1) / 2
+            out.append((c0, c1, any(s0 <= mid <= s1 for s0, s1 in spans)))
+    return out
+
+
+def top_pieces(length, depth, holes):
+    """A counter top 0..length by 0..depth as rectangles (s0, s1, o0, o1) that leave the openings `holes` (s0, s1, o0,
+    o1) open: full depth between openings, and a strip behind and in front of each."""
+    out = []
+    for c0, c1, inside in split_runs(length, [(h[0], h[1]) for h in holes]):
+        if not inside:
+            out.append((c0, c1, 0.0, depth))
+            continue
+        mid = (c0 + c1) / 2
+        h = next(h for h in holes if h[0] <= mid <= h[1])
+        out += [(c0, c1, 0.0, h[2]), (c0, c1, h[3], depth)]
+    return [p for p in out if p[1] - p[0] > 1e-6 and p[3] - p[2] > 1e-6]
+
+
+def _arc(cx, cy, r, a0, a1, steps):
+    return [(cx + r * math.cos(a0 + (a1 - a0) * k / steps), cy + r * math.sin(a0 + (a1 - a0) * k / steps))
+            for k in range(steps + 1)]
+
+
+def rounded_rect(x0, x1, y0, y1, r_top, r_bottom, steps=10):
+    """A rectangle with rounded corners, counter-clockwise: radius r_top at the y1 corners and r_bottom at the y0 ones
+    (on a wall, x along it and y up it)."""
+    rt = min(r_top, (x1 - x0) / 2, (y1 - y0) / 2)
+    rb = min(r_bottom, (x1 - x0) / 2, (y1 - y0) / 2)
+    pts = []
+    pts += _arc(x1 - rb, y0 + rb, rb, -math.pi / 2, 0, steps) if rb > 0 else [(x1, y0)]
+    pts += _arc(x1 - rt, y1 - rt, rt, 0, math.pi / 2, steps) if rt > 0 else [(x1, y1)]
+    pts += _arc(x0 + rt, y1 - rt, rt, math.pi / 2, math.pi, steps) if rt > 0 else [(x0, y1)]
+    pts += _arc(x0 + rb, y0 + rb, rb, math.pi, 1.5 * math.pi, steps) if rb > 0 else [(x0, y0)]
+    return pts
+
+
+def front_rounded(s0, s1, o0, o1, r, steps=12):
+    """A cabinet's plan (s along the wall, o out from it), its two front corners rounded to radius r: square at the
+    wall, round where it stands into the room. Counter-clockwise from the back corner at s0."""
+    pts = [(s0, o0), (s1, o0)] + _arc(s1 - r, o1 - r, r, 0, math.pi / 2, steps)
+    left = _arc(s0 + r, o1 - r, r, math.pi / 2, math.pi, steps)
+    return pts + (left[1:] if abs(left[0][0] - pts[-1][0]) < 1e-9 else left)
+
+
+def circle(cx, cy, r, steps=64):
+    return [(cx + r * math.cos(2 * math.pi * k / steps), cy + r * math.sin(2 * math.pi * k / steps)) for k in range(steps)]
+
+
+def egg(cx, cy, half_w, half_h, steps=64):
+    """An egg (pebble) outline, widest below its middle and narrowing to the top."""
+    pts = []
+    for k in range(steps):
+        t = 2 * math.pi * k / steps
+        pts.append((cx + half_w * math.cos(t) * (1 - 0.16 * math.sin(t)), cy + half_h * math.sin(t)))
+    return pts
+
+
+def along_outline(poly, step, skip_back=False):
+    """Points every `step` along a closed outline (flutes round a front); skip_back leaves out its first edge (the
+    side against the wall)."""
+    edges = list(zip(poly, poly[1:] + poly[:1]))
+    if skip_back:
+        edges = edges[1:]
+    out, carry = [], step / 2
+    for (x0, y0), (x1, y1) in edges:
+        seg = math.hypot(x1 - x0, y1 - y0)
+        d = carry
+        while d <= seg:
+            out.append((x0 + (x1 - x0) * d / seg, y0 + (y1 - y0) * d / seg))
+            d += step
+        carry = d - seg
+    return out

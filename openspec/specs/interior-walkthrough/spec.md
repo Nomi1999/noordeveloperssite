@@ -92,16 +92,20 @@ Each view SHALL show white circles on the floor for the viewpoints reachable fro
 - **WHEN** a walkthrough links two rooms with no door, opening, open boundary or stair between them
 - **THEN** the site build fails and names the link
 
-### Requirement: Floor-plan map
-The walkthrough SHALL show a small floor plan of the current storey with a marker for where the visitor is and which way they are facing, and SHALL let the visitor select any other viewpoint on it to go there. It SHALL have a control to switch storey, labelled with the level name. The plan SHALL be drawn from the same design data as the floor plans elsewhere on the page.
+### Requirement: List of places
+The walkthrough SHALL have a "Go to a room" control that opens a scrollable list of the places in the house over the view, under a heading for each storey. Each room, outdoor area and named part of the stair SHALL be listed once, by name, however many viewpoints it has. Selecting a name SHALL open that place's main viewpoint and close the list. The place the visitor is in SHALL be marked. The list SHALL start closed, and SHALL also close on Escape or a press outside it. The walkthrough SHALL NOT show a floor-plan map.
 
-#### Scenario: Jumping from the map
-- **WHEN** a visitor selects the kitchen on the map
-- **THEN** the kitchen view opens and the map marker moves to the kitchen
+#### Scenario: Jumping from the list
+- **WHEN** a visitor opens the list and selects the kitchen
+- **THEN** the kitchen view opens, the list closes, and the kitchen is marked when the list is next opened
 
-#### Scenario: Turning updates the map
-- **WHEN** a visitor turns the view
-- **THEN** the facing indicator on the map turns with it
+#### Scenario: Another storey
+- **WHEN** a visitor on the ground floor selects a first-floor bedroom in the list
+- **THEN** that bedroom's view opens directly, without walking up the stair
+
+#### Scenario: Room with several viewpoints
+- **WHEN** a room has more than one viewpoint, some with names such as "Drawing room, by the window"
+- **THEN** the list names the room once, and it is marked from any of its viewpoints
 
 ### Requirement: Room names and context
 The walkthrough SHALL show the current room's name and storey at all times, and SHALL label the house as a concept design. It SHALL show no prices, availability, trust signals or regulatory wording, and its copy SHALL follow the site's voice rules.
@@ -133,15 +137,15 @@ Without JavaScript, the walkthrough section SHALL show a still image of every ro
 - **THEN** the walkthrough section lists a still and name for each room
 
 ### Requirement: Accessible and device-friendly
-Every control (start, markers, map, storey switch, zoom, fullscreen, close) SHALL be reachable and usable by keyboard, have an accessible name, and show a visible focus state. Controls SHALL be large enough to use by touch. The walkthrough SHALL fit a phone screen in portrait, SHALL be usable in fullscreen, and SHALL NOT trap keyboard focus. Where a visitor has asked for reduced motion, transitions between views SHALL be instant instead of animated. Each room SHALL have a text description available to assistive technology.
+Every control (start, markers, list of places, zoom, fullscreen, close) SHALL be reachable and usable by keyboard, have an accessible name, and show a visible focus state. Controls SHALL be large enough to use by touch. The walkthrough SHALL fit a phone screen in portrait, SHALL be usable in fullscreen, and SHALL NOT trap keyboard focus. Where a visitor has asked for reduced motion, transitions between views SHALL be instant instead of animated. Each room SHALL have a text description available to assistive technology.
 
 #### Scenario: Keyboard-only tour
 - **WHEN** a keyboard user tabs through the walkthrough
-- **THEN** they can start it, select a circle and change storey, and can leave it again with Tab or Escape
+- **THEN** they can start it, select a circle and go to a place from the list, and can leave it again with Tab or Escape
 
 #### Scenario: Phone in portrait
 - **WHEN** a visitor opens the walkthrough on a 360px wide screen
-- **THEN** the view, the room name and the map are all usable without horizontal page scrolling
+- **THEN** the view, the room name and the list of places are all usable without horizontal page scrolling
 
 ### Requirement: Self-contained, no tracking
 The viewer SHALL be served from the site itself, with no third-party scripts, styles, fonts or images, and SHALL NOT set cookies or send analytics or any visitor data to anyone.

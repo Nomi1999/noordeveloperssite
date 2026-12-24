@@ -326,6 +326,36 @@ describe("the tour", () => {
   });
 });
 
+describe("the list of places", () => {
+  const tours = ["5-marla", "10-marla", "1-kanal", "2-kanal"].map((slug) => getWalkthrough(slug)!.tour);
+
+  it("puts every view in exactly one place, which opens on one of its own views", () => {
+    for (const tour of tours) {
+      expect(tour.places.flatMap((p) => p.views).sort()).toEqual(tour.views.map((v) => v.id).sort());
+      for (const p of tour.places) {
+        expect(p.views).toContain(p.id);
+        for (const id of p.views) expect(tour.views.find((v) => v.id === id)!.level).toBe(p.level);
+      }
+    }
+  });
+
+  it("names each place once on its floor, without the names of spots inside it", () => {
+    for (const tour of tours) {
+      const names = tour.places.map((p) => `${p.level}: ${p.label}`);
+      expect(names.filter((n, i) => names.indexOf(n) !== i), tour.slug).toEqual([]);
+      expect(names.filter((n) => n.includes(",")), tour.slug).toEqual([]);
+    }
+  });
+
+  it("opens a room on its main view", () => {
+    const kanal = tours.find((t) => t.slug === "1-kanal")!;
+    const drawing = kanal.places.filter((p) => p.label.startsWith("Drawing room"));
+    expect(drawing).toHaveLength(1);
+    expect(drawing[0].id).toBe("drawing");
+    expect(drawing[0].views).toContain("drawing-window");
+  });
+});
+
 describe("the walking rules", () => {
   const kanalDesign = getDesign("1-kanal").design;
   const kanalTour = parseWalkthrough(walkthroughSources.find((s) => (s as { design: string }).design === "1-kanal"));

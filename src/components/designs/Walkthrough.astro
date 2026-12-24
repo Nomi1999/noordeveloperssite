@@ -1,18 +1,16 @@
 ---
 /**
- * The interactive walkthrough of a design: 360° views of the finished, unfurnished rooms, with arrows to move
- * between them and a floor-plan map that follows the visitor.
+ * The interactive walkthrough of a design: 360° views of the finished, unfurnished rooms, with circles on
+ * the floor to move between them and a list of the places to jump to.
  *
  * Progressive enhancement: the server renders a poster with a start button and, for visitors without JavaScript,
  * the stills of every room. Nothing of the viewer (Pannellum, the panoramas) is fetched until the visitor starts it.
- * The tour (views, links, yaw, plan positions) is computed from the walkthrough data and the design, at build time.
+ * The tour (views, links, yaw, places) is computed from the walkthrough data and the design, at build time.
  */
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { withBase } from "../../lib/paths.ts";
-import { getDesign } from "../../designs/index.ts";
 import { getWalkthrough } from "../../designs/walkthroughs.ts";
-import { planLevels, renderPlan } from "../../designs/plan.ts";
 import { walkthroughCopy as copy } from "../../content/walkthrough.ts";
 
 interface Props {
@@ -24,7 +22,6 @@ const { design: slug } = Astro.props;
 const found = getWalkthrough(slug);
 if (!found) throw new Error(`Design "${slug}" has no walkthrough`);
 const { tour } = found;
-const { design, facts } = getDesign(slug);
 
 const image = (id: string, thumb = false) => withBase(`/walkthroughs/${slug}/${id}${thumb ? "-thumb" : ""}.jpg`);
 const depthImage = (id: string) => withBase(`/walkthroughs/${slug}/${id}-depth.png`);
@@ -33,12 +30,8 @@ const start = tour.views.find((v) => v.id === tour.start)!;
 const publicDir = fileURLToPath(new URL("../../../public/", import.meta.url));
 const hasDepth = tour.walking && tour.views.every((v) => existsSync(`${publicDir}walkthroughs/${slug}/${v.id}-depth.png`));
 
-// One plan per level of the tour, drawn for the dark viewer
-const plans = tour.levels.map((l) => {
-  const level = planLevels(design).find((p) => p.id === l.id)!;
-  const plan = renderPlan(design, level, facts, { theme: "dark", id: `wt-${slug}-${l.id}` });
-  return { ...l, plan };
-});
+// The list of places, under a heading for each floor
+const floors = tour.levels.map((l) => ({ ...l, places: tour.places.filter((p) => p.level === l.id) }));
 
 const config = {
   slug,
@@ -53,7 +46,6 @@ const config = {
     levelName: v.levelName,
     room: v.room,
     yaw: v.yaw,
-    point: v.point,
     description: v.description,
     image: image(v.id),
     thumb: image(v.id, true),
@@ -61,7 +53,7 @@ const config = {
     pos: v.pos,
     links: v.links,
   })),
-  plan: Object.fromEntries(plans.map((p) => [p.id, [p.plan.width, p.plan.height]])),
+  places: tour.places.map((p) => ({ id: p.id, views: p.views })),
   library: withBase("/vendor/pannellum/pannellum.js"),
   style: withBase("/vendor/pannellum/pannellum.css"),
   copy: {
@@ -72,8 +64,6 @@ const config = {
     goUpTo: "Go up to",
     moveHere: "Move here",
     goDownTo: "Go down to",
-    mapShow: copy.mapShow,
-    mapHide: copy.mapHide,
   },
 };
 ---
@@ -101,42 +91,32 @@ const config = {
     <p class="wt__status" role="status" data-wt-status></p>
     <div class="wt__bar">
       <p class="wt__room label" data-wt-room></p>
-      <button type="button" class="wt__btn" data-wt-map-toggle aria-expanded="true">{copy.mapHide}</button>
+      <button type="button" class="wt__btn" data-wt-places-toggle aria-expanded="false" aria-controls={`wt-places-${slug}`}>
+        {copy.places}
+      </button>
       <button type="button" class="wt__btn" data-wt-full hidden>{copy.fullscreen}</button>
       <button type="button" class="wt__btn" data-wt-close>{copy.close}</button>
+      <nav class="wt__places" id={`wt-places-${slug}`} data-wt-places aria-label={copy.placesLabel} hidden>
+        {
+          floors.map((floor) => (
+            <section aria-labelledby={`wt-places-${slug}-${floor.id}`}>
+              <h3 class="wt__floor" id={`wt-places-${slug}-${floor.id}`}>
+                {floor.name}
+              </h3>
+              <ul>
+                {floor.places.map((p) => (
+                  <li>
+                    <button type="button" class="wt__place" data-wt-place={p.id}>
+                      {p.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+      </nav>
     </div>
-    <aside class="wt__map" data-wt-map aria-label={copy.mapLabel}>
-      {
-        tour.levels.length > 1 && (
-          <div class="wt__levels" role="group" aria-label={copy.levelLabel}>
-            {tour.levels.map((l) => (
-              <button type="button" class="wt__level" data-wt-level={l.id} aria-pressed="false">
-                {l.name}
-              </button>
-            ))}
-          </div>
-        )
-      }
-      {
-        plans.map((p) => (
-          <div class="wt__plan" data-wt-plan={p.id} hidden>
-            <Fragment set:html={p.plan.svg} />
-            <span class="wt__you" data-wt-you aria-hidden="true"></span>
-            {tour.views
-              .filter((v) => v.level === p.id)
-              .map((v) => (
-                <button
-                  type="button"
-                  class="wt__spot"
-                  data-wt-spot={v.id}
-                  style={`left:${((v.point[0] / p.plan.width) * 100).toFixed(2)}%;top:${((v.point[1] / p.plan.height) * 100).toFixed(2)}%`}
-                  aria-label={copy.goTo(v.label)}
-                />
-              ))}
-          </div>
-        ))
-      }
-    </aside>
     <p class="wt__keys dim">{copy.helpKeys}</p>
   </div>
 
@@ -179,7 +159,6 @@ const config = {
     levelName: string;
     room: string | null;
     yaw: number;
-    point: [number, number];
     description: string;
     image: string;
     thumb: string;
@@ -206,7 +185,8 @@ const config = {
     start: string;
     levels: { id: string; name: string }[];
     views: View[];
-    plan: Record<string, [number, number]>;
+    /** The places in the list: the view each opens on, and every view that belongs to it */
+    places: { id: string; views: string[] }[];
     library: string;
     style: string;
     copy: Record<string, string>;
@@ -260,19 +240,14 @@ const config = {
     const stage = $("[data-wt-stage]");
     const status = $("[data-wt-status]");
     const roomLabel = $("[data-wt-room]");
-    const mapToggle = $<HTMLButtonElement>("[data-wt-map-toggle]");
-    const map = $("[data-wt-map]");
+    const placesToggle = $<HTMLButtonElement>("[data-wt-places-toggle]");
+    const places = $("[data-wt-places]");
+    const placeButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-wt-place]")];
     const fullButton = $<HTMLButtonElement>("[data-wt-full]");
     const closeButton = $<HTMLButtonElement>("[data-wt-close]");
     const views = new Map(config.views.map((v) => [v.id, v]));
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    // On a phone the map would cover the circles on the floor, so it starts folded away
-    if (matchMedia("(max-width: 40rem)").matches) {
-      map.hidden = true;
-      mapToggle.setAttribute("aria-expanded", "false");
-      mapToggle.textContent = config.copy.mapShow;
-    }
     startButton.hidden = false;
     hint.hidden = false;
     if (document.fullscreenEnabled) fullButton.hidden = false;
@@ -355,57 +330,44 @@ const config = {
       return out;
     };
 
-    const levelButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-wt-level]")];
-    const plans = [...root.querySelectorAll<HTMLElement>("[data-wt-plan]")];
-    const showLevel = (id: string) => {
-      plans.forEach((p) => (p.hidden = p.dataset.wtPlan !== id));
-      levelButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.wtLevel === id)));
+    // The list of places: opened from the bar, closed by a choice, Escape or a press anywhere else
+    const showPlaces = (open: boolean) => {
+      places.hidden = !open;
+      placesToggle.setAttribute("aria-expanded", String(open));
+      if (!open) return;
+      // bring the place the visitor is in to the middle of the list, without scrolling the page
+      const here = placeButtons.find((b) => b.hasAttribute("aria-current"));
+      if (!here) return;
+      const box = places.getBoundingClientRect();
+      const row = here.getBoundingClientRect();
+      places.scrollTop += row.top - box.top - (box.height - row.height) / 2;
     };
-    levelButtons.forEach((b) =>
+    const markPlace = () => {
+      const here = config.places.find((p) => p.views.includes(current))?.id;
+      for (const b of placeButtons) {
+        if (b.dataset.wtPlace === here) b.setAttribute("aria-current", "location");
+        else b.removeAttribute("aria-current");
+      }
+    };
+    placesToggle.addEventListener("click", () => showPlaces(Boolean(places.hidden)));
+    for (const b of placeButtons) {
       b.addEventListener("click", () => {
-        showLevel(b.dataset.wtLevel!);
-        updateMap();
-      }),
-    );
-
-    const you = (level: string) => root.querySelector<HTMLElement>(`[data-wt-plan="${level}"] [data-wt-you]`);
-    const updateMap = () => {
-      const v = views.get(current)!;
-      const shown = plans.find((p) => !p.hidden)?.dataset.wtPlan;
-      root.querySelectorAll<HTMLElement>("[data-wt-you]").forEach((el) => (el.hidden = true));
-      root.querySelectorAll<HTMLElement>("[data-wt-spot]").forEach((el) => {
-        el.classList.toggle("is-current", el.dataset.wtSpot === current);
-        el.tabIndex = shown === views.get(el.dataset.wtSpot!)?.level ? 0 : -1;
+        const id = b.dataset.wtPlace!;
+        showPlaces(false);
+        stage.focus({ preventScroll: true });
+        if (id !== current || moving) go(id);
       });
-      if (shown !== v.level) return;
-      const dot = you(v.level);
-      const size = config.plan[v.level];
-      if (!dot || !size) return;
-      dot.hidden = false;
-      dot.style.left = `${(v.point[0] / size[0]) * 100}%`;
-      dot.style.top = `${(v.point[1] / size[1]) * 100}%`;
-      setBearing(dot, lookYaw());
-    };
-    // The plan has +y up and the image centre faces +y, so a viewer yaw is already the clockwise bearing on the plan
-    const setBearing = (dot: HTMLElement, yaw: number) => dot.style.setProperty("--wt-yaw", `${yaw.toFixed(0)}deg`);
-    const lookYaw = () => (dv ? dv.yaw : pano ? pano.getYaw() : opening);
-    const facing = () => {
-      if (!pano && !dv) return;
-      const dot = you(views.get(current)!.level);
-      if (dot) setBearing(dot, lookYaw());
-    };
-
-    root.querySelectorAll<HTMLElement>("[data-wt-spot]").forEach((el) =>
-      el.addEventListener("click", () => go(el.dataset.wtSpot!)),
-    );
+    }
+    document.addEventListener("pointerdown", (e) => {
+      const at = e.target as Node;
+      if (!places.hidden && !places.contains(at) && !placesToggle.contains(at)) showPlaces(false);
+    });
 
     const arrive = () => {
       const v = views.get(current)!;
       roomLabel.textContent = `${v.label} · ${v.levelName}`;
       stage.setAttribute("aria-label", `${v.label}, ${v.levelName.toLowerCase()}. ${v.description}`);
-      showLevel(v.level);
-      updateMap();
-      facing();
+      markPlace();
       if (dv) {
         dv.setMarkers(markersFor(v));
         dv.prefetch(v.links.map((l) => l.to));
@@ -487,7 +449,7 @@ const config = {
       const from = views.get(current)!;
       const link = from.links.find((l) => l.to === id);
       moving = true;
-      // From the map, to a spot not in sight: cut to it, facing as the spot was set up to face
+      // From the list of places, to a spot not in sight: cut to it, facing as the spot was set up to face
       if (!link) await dv.cut(id, target.yaw);
       else await dv.travel(id);
       if (dv && dv.sceneId === id) {
@@ -506,7 +468,6 @@ const config = {
       moving = false;
       stage.classList.remove("is-moving");
       if (pano && !reduced) pano.setHfov(START, 700);
-      facing();
     }
 
     const announce = (label: string) => {
@@ -532,7 +493,6 @@ const config = {
             {
               minHfov: 50,
               maxHfov: WIDE,
-              onLook: facing,
               onPick: (id) => go(id),
               onFail: () => {
                 // The 3D viewer cannot show this tour here (a lost graphics context, a missing depth image): use the flat one
@@ -577,11 +537,6 @@ const config = {
           if (arriving) settle();
         });
         pano.on("error", () => say(config.copy.failed, () => void open()));
-        pano.on("animatefinished", facing);
-        pano.on("mouseup", facing);
-        pano.on("touchend", facing);
-        pano.on("scenechange", () => facing());
-        stage.addEventListener("keyup", facing);
         current = config.start;
         opening = views.get(config.start)!.yaw;
       }
@@ -607,29 +562,25 @@ const config = {
 
     startButton.addEventListener("click", () => void open());
     viewer.addEventListener("keydown", (e) => {
-      // Escape leaves the walkthrough, unless the browser is using it to leave full screen
-      if (e.key === "Escape" && !document.fullscreenElement) closeButton.click();
+      if (e.key !== "Escape") return;
+      // Escape closes the list if it is open; otherwise it leaves the walkthrough, unless the browser is using it to
+      // leave full screen
+      if (!places.hidden) {
+        showPlaces(false);
+        placesToggle.focus();
+      } else if (!document.fullscreenElement) closeButton.click();
     });
     closeButton.addEventListener("click", () => {
       if (document.fullscreenElement) void document.exitFullscreen();
+      showPlaces(false);
       viewer.hidden = true;
       poster.hidden = false;
       startButton.focus();
-    });
-    mapToggle.addEventListener("click", () => {
-      const hidden = !map.hidden;
-      map.hidden = hidden;
-      mapToggle.setAttribute("aria-expanded", String(!hidden));
-      mapToggle.textContent = hidden ? config.copy.mapShow : config.copy.mapHide;
     });
     fullButton.addEventListener("click", () => {
       if (document.fullscreenElement) void document.exitFullscreen();
       else void viewer.requestFullscreen();
     });
-    // The map's facing cone follows the view while the visitor drags
-    window.setInterval(() => {
-      if (!viewer.hidden && (pano || dv)) facing();
-    }, 200);
   }
 
   document.querySelectorAll<HTMLElement>("[data-walkthrough]").forEach(init);
@@ -777,93 +728,70 @@ const config = {
     color: var(--paper);
   }
 
-  .wt__map {
+  /* The list of places, hanging from the bar over the view */
+  .wt__places {
     position: absolute;
-    left: var(--space-3);
-    bottom: calc(var(--space-3) + 2.75rem);
-    z-index: 4;
-    display: grid;
-    gap: var(--space-2);
-    width: min(11.5rem, 46%);
-    padding: var(--space-2);
-    background: rgb(18 18 18 / 0.88);
+    top: 100%;
+    right: var(--space-3);
+    z-index: 6;
+    width: 18rem;
+    max-height: min(55vh, 30rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: rgb(18 18 18 / 0.94);
     border: var(--rule-thin) solid var(--concrete-700);
   }
 
-  .wt__map[hidden] {
+  .wt__places[hidden] {
     display: none;
   }
 
-  .wt__levels {
-    display: flex;
-    gap: var(--space-1);
+  .wt__places ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .wt__level {
-    flex: 1;
-    min-height: 2.25rem;
-    border: var(--rule-thin) solid var(--concrete-500);
-    background: transparent;
-    color: var(--paper);
+  .wt__floor {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: 0;
+    padding: var(--space-2) var(--space-4);
+    background: var(--ink);
+    color: var(--concrete-300);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
+    letter-spacing: var(--tracking-mono);
     text-transform: uppercase;
-    cursor: pointer;
   }
 
-  .wt__level[aria-pressed="true"] {
-    background: var(--paper);
-    color: var(--ink);
-  }
-
-  .wt__plan {
-    position: relative;
-  }
-
-  .wt__plan[hidden] {
-    display: none;
-  }
-
-  .wt__plan :global(svg) {
+  .wt__place {
     display: block;
     width: 100%;
-    height: auto;
-  }
-
-  .wt__spot {
-    position: absolute;
-    width: 1.5rem;
-    height: 1.5rem;
-    margin: -0.75rem 0 0 -0.75rem;
-    padding: 0;
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-4);
     border: 0;
     background: transparent;
+    color: var(--paper);
+    font: inherit;
+    font-size: var(--text-sm);
+    text-align: left;
     cursor: pointer;
   }
 
-  .wt__spot::after {
-    content: "";
-    position: absolute;
-    inset: 0.5rem;
-    border-radius: 50%;
-    background: var(--concrete-300);
-    opacity: 0.7;
+  .wt__place:hover {
+    background: rgb(255 255 255 / 0.12);
   }
 
-  .wt__spot.is-current::after {
-    background: var(--noor);
-    opacity: 1;
+  .wt__place[aria-current] {
+    box-shadow: inset 4px 0 0 var(--noor);
+    color: var(--noor);
   }
 
-  .wt__you {
-    position: absolute;
-    width: 3.5rem;
-    height: 3.5rem;
-    margin: -1.75rem 0 0 -1.75rem;
-    pointer-events: none;
-    background: conic-gradient(from calc(var(--wt-yaw, 0deg) - 40deg), var(--noor) 0deg 80deg, transparent 80deg);
-    border-radius: 50%;
-    opacity: 0.85;
+  /* inside the row: the list would clip an outline drawn round it */
+  .wt .wt__place:focus-visible {
+    outline-offset: -3px;
   }
 
   .wt__stage {
@@ -1108,10 +1036,11 @@ const config = {
   }
 
   @media (max-width: 40rem) {
-    .wt__map {
-      width: min(8.5rem, 52%);
+    .wt__places {
+      left: var(--space-3);
+      width: auto;
+      max-height: 40vh;
     }
-
 
     .wt__stage {
       height: 70vh;

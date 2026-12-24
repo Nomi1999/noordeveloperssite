@@ -374,6 +374,16 @@ export interface TourView {
   links: TourLink[];
 }
 
+/** One entry in the list of places a visitor can jump to: a room, an outdoor area or a part of the stair */
+export interface TourPlace {
+  /** The view the place opens on */
+  id: string;
+  label: string;
+  level: string;
+  /** Every view that belongs to the place, the one it opens on included */
+  views: string[];
+}
+
 export interface Tour {
   slug: string;
   /** Offers every spot in sight as a place to walk to; the viewer keeps the visitor's heading */
@@ -381,12 +391,65 @@ export interface Tour {
   start: string;
   levels: { id: string; name: string }[];
   views: TourView[];
+  /** The places to jump to, in tour order, each once however many views it has */
+  places: TourPlace[];
 }
 
 export function roomName(design: Design, vp: Viewpoint): string {
   if (vp.label) return vp.label;
   const room = levelOf(design, vp.level)?.rooms.find((r) => r.id === vp.room);
   return room?.name ?? vp.id;
+}
+
+/**
+ * The places of a tour. Views of one room with one name are one place. A name with a comma ("Drawing room, by the
+ * window") is a further spot in a place, not a place of its own, unless its room has no other.
+ */
+export function tourPlaces(design: Design, wt: Walkthrough): TourPlace[] {
+  interface Group {
+    label: string;
+    level: string;
+    room: string | null;
+    /** The views that carry the place's own name: it opens on one of these */
+    own: Viewpoint[];
+    views: string[];
+  }
+  const groups: Group[] = [];
+  const roomOfView = (vp: Viewpoint) => levelOf(design, vp.level)?.rooms.find((r) => r.id === vp.room);
+  const inRoom = (vp: Viewpoint) => groups.filter((g) => g.level === vp.level && g.room === vp.room);
+  const add = (vp: Viewpoint, label: string) => {
+    const group = inRoom(vp).find((g) => g.label === label);
+    if (group) {
+      group.own.push(vp);
+      group.views.push(vp.id);
+    } else groups.push({ label, level: vp.level, room: vp.room, own: [vp], views: [vp.id] });
+  };
+  const further = (vp: Viewpoint) => roomName(design, vp).includes(",");
+  for (const vp of wt.viewpoints) if (!further(vp)) add(vp, roomName(design, vp));
+  for (const vp of wt.viewpoints.filter(further)) {
+    const base = roomName(design, vp).split(",")[0].trim();
+    // a space without a room has nothing but its name to belong by
+    const near = vp.room === null ? [] : inRoom(vp);
+    const home = near.find((g) => g.label === base) ?? near.find((g) => g.label === roomOfView(vp)?.name) ?? near[0];
+    if (home && !home.own.some(further)) home.views.push(vp.id);
+    else add(vp, base);
+  }
+
+  // The view named after the room, else the one nearest the room's middle: not one just inside a doorway
+  const opensOn = (g: Group): string => {
+    const named = g.own.find((v) => v.id === g.room);
+    if (named) return named.id;
+    const ring = roomOfView(g.own[0])?.outline;
+    if (!ring) return g.own[0].id;
+    const middle = [0, 1].map((k) => (Math.min(...ring.map((p) => p[k])) + Math.max(...ring.map((p) => p[k]))) / 2);
+    const off = (v: Viewpoint) => Math.hypot(v.at[0] - middle[0], v.at[1] - middle[1]);
+    return g.own.reduce((best, v) => (off(v) < off(best) ? v : best)).id;
+  };
+  const order = new Map(wt.viewpoints.map((v, i) => [v.id, i]));
+  const first = (g: Group) => Math.min(...g.views.map((id) => order.get(id)!));
+  return groups
+    .sort((a, b) => first(a) - first(b))
+    .map((g) => ({ id: opensOn(g), label: g.label, level: g.level, views: g.views }));
 }
 
 export function buildTour(design: Design, wt: Walkthrough): Tour {
@@ -396,6 +459,7 @@ export function buildTour(design: Design, wt: Walkthrough): Tour {
     walking: wt.walking,
     start: wt.start,
     levels: wt.levels.map((id) => ({ id, name: levelOf(design, id)?.name ?? id })),
+    places: tourPlaces(design, wt),
     views: wt.viewpoints.map((vp) => ({
       id: vp.id,
       label: roomName(design, vp),

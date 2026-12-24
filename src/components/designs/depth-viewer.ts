@@ -35,8 +35,6 @@ export interface Marker {
 export interface ViewerOptions {
   minHfov: number;
   maxHfov: number;
-  /** Called whenever the visitor turns or zooms, so the map can follow */
-  onLook: () => void;
   /** Called when a scene could not be loaded or the context was lost */
   onFail: (reason: string) => void;
   /** The visitor chose a spot: clicked the floor beside it, or walked towards it with the arrow keys */
@@ -470,7 +468,6 @@ export class DepthViewer {
     if (!ms || this.reduced) {
       step(1, from);
       this.clampLook();
-      this.opt.onLook();
       this.want();
       return Promise.resolve();
     }
@@ -486,7 +483,6 @@ export class DepthViewer {
         if (now - t0 < ms) requestAnimationFrame(frame);
         else {
           live = false;
-          this.opt.onLook();
           resolve();
         }
       };
@@ -690,7 +686,6 @@ export class DepthViewer {
         this.travelling!.t = k;
         this.camera = [from.pos[0] + dx * k, from.pos[1] + dy * k, from.pos[2] + dz * k];
         this.want();
-        this.opt.onLook();
         if (t < 1) requestAnimationFrame(frame);
         else resolve();
       };
@@ -700,7 +695,7 @@ export class DepthViewer {
   }
 
   /**
-   * Go to a spot that is not in sight (from the map): the two views are blended where each was taken, not moved
+   * Go to a spot that is not in sight (from the list of places): the two views are blended where each was taken, not moved
    * between, and the view opens facing `yaw`.
    */
   async cut(id: string, yaw: number): Promise<void> {
@@ -745,7 +740,6 @@ export class DepthViewer {
     this.busy = false;
     this.evict();
     this.want();
-    this.opt.onLook();
   }
 
   private setMarkersVisible(on: boolean) {
@@ -826,7 +820,6 @@ export class DepthViewer {
     if (this.spin) {
       this.yaw += this.spin * dt;
       this.clampLook();
-      this.opt.onLook();
       this.dirty = true;
       this.track();
     }
@@ -836,7 +829,6 @@ export class DepthViewer {
       this.pitch += this.velocity[1];
       this.velocity = this.velocity.map((v) => (Math.abs(v) < 0.02 ? 0 : v * 0.92));
       this.clampLook();
-      this.opt.onLook();
       this.dirty = true;
     }
     const { vp, right, up, fwd } = this.viewMatrices();
@@ -959,7 +951,6 @@ export class DepthViewer {
       d.x = e.clientX;
       d.y = e.clientY;
       this.clampLook();
-      this.opt.onLook();
       this.want();
     });
     el.addEventListener("pointerleave", () => {
@@ -980,7 +971,6 @@ export class DepthViewer {
         this.drag = undefined;
       }
       this.track();
-      this.opt.onLook();
     };
     el.addEventListener("pointerup", up);
     el.addEventListener("pointercancel", up);
@@ -1001,7 +991,6 @@ export class DepthViewer {
         if (this.reduced) {
           this.yaw += key === "ArrowLeft" ? -step : step;
           this.clampLook();
-          this.opt.onLook();
         } else this.held.add(key);
         this.want();
         return;
@@ -1016,7 +1005,6 @@ export class DepthViewer {
       else return;
       e.preventDefault();
       this.clampLook();
-      this.opt.onLook();
       this.want();
     });
     el.addEventListener("keyup", (e) => {

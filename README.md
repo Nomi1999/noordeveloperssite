@@ -46,7 +46,7 @@ Run these from the repository root.
 
 ### Contact details are placeholders
 
-Values in `src/config/site.ts` marked `// PLACEHOLDER(client)` are stand-ins. `npm run build` prints a warning naming each remaining one, and a launch build, `NOOR_LAUNCH=1 npm run build`, fails until none remain. A value that is not known yet (the office street address) is an empty string with the marker, and pages leave it out rather than show stand-in text. To list them, run:
+Values in `src/config/site.ts` marked `// PLACEHOLDER(client)` are stand-ins. `npm run build` prints a warning naming each remaining one, and a launch build, `NOOR_LAUNCH=1 npm run build`, fails until none remain. A value that is not known yet is an empty string with the marker, and pages leave it out rather than show stand-in text. To list them, run:
 
 ```sh
 grep -rn "PLACEHOLDER(client)" src

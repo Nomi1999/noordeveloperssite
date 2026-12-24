@@ -17,11 +17,11 @@ const data = {
   url: new URL(withBase("/"), base).href,
   logo,
   image: logo,
+  ...(site.mapUrl ? { hasMap: site.mapUrl } : {}),
   telephone: site.phone,
   email: site.email,
   address: {
     "@type": "PostalAddress",
-    // Left out until the client supplies the real street address
     ...(site.address.street ? { streetAddress: site.address.street } : {}),
     addressLocality: site.address.city,
     addressRegion: site.address.region,

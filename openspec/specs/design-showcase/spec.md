@@ -24,22 +24,14 @@ Each design SHALL have a page at `/designs/<slug>/` with:
 - a large lead render;
 - a gallery of its other renders;
 - a key facts panel computed from design data (plot size, covered area, storeys, plus bedrooms and bathrooms for houses); the 1 Kanal's panel SHALL give, in place of the bathroom total, its bedrooms with attached bathrooms, its powder washroom and, in small brackets, its servant washroom, which is mentioned nowhere else;
-- floor plans for every level;
 - the fully finished checklist;
 - a call-to-action section.
 
-The page SHALL state that the design is a concept and can be built on the visitor's own plot or adapted to it.
+The page SHALL state that the design is a concept and can be built on the visitor's own plot or adapted to it. The page SHALL NOT show floor plan drawings or room schedule tables. The floor plan drawings SHALL remain in the repository, viewable on the internal noindex `/plans-preview/` and `/plans-review/` pages.
 
 #### Scenario: Facts match the design
 - **WHEN** a design's data changes
-- **THEN** its facts panel and floor plans update after rebuild without editing the page
-
-### Requirement: Level switcher
-Floor plans SHALL be presented with one level visible at a time and a control to switch levels, labelled by level name. Without JavaScript, all levels SHALL be shown one after another.
-
-#### Scenario: Switching levels
-- **WHEN** a visitor selects "First floor"
-- **THEN** the first floor plan and its room schedule are shown, and the control marks it as selected for assistive technology
+- **THEN** its facts panel updates after rebuild without editing the page
 
 ### Requirement: Render gallery
 Selecting a gallery image SHALL open it large in an accessible dialog that can be closed with Escape or a close button, with focus returned to the selected image. Without JavaScript, selecting an image SHALL open the full-size image directly.

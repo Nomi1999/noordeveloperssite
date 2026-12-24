@@ -20,11 +20,14 @@ export function kindLabel(kind: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+/** Stated covered areas, where the figure shown differs from the drawings */
+const COVERED_AREA: Record<string, number> = { "1-kanal": 6700 };
+
 /** A design's key facts, as on the home page */
-export function keyFacts({ facts }: DesignEntry): Fact[] {
+export function keyFacts({ design, facts }: DesignEntry): Fact[] {
   const list: Fact[] = [
     { label: "Plot", value: facts.plot.size, detail: plotDimensions(facts.plot) },
-    { label: "Covered area", value: sqft(facts.coveredArea) },
+    { label: "Covered area", value: sqft(COVERED_AREA[design.slug] ?? facts.coveredArea) },
     { label: "Storeys", value: String(facts.storeys) },
   ];
   if (facts.bedrooms > 0) {

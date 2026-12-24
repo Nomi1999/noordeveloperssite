@@ -164,6 +164,10 @@
     {
       "phrase": "best suits",
       "reason": "\"the layout that best suits your family\" describes fit, not a claim about the company"
+    },
+    {
+      "phrase": "Wapda City Commercial",
+      "reason": "Part of the office street address (20-F, Wapda City Commercial, Faisalabad), not a project or commercial-work claim"
     }
   ]
 }

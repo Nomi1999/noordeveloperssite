@@ -14,6 +14,11 @@ describe("design facts on the site", () => {
     ]);
   });
 
+  it("states the 1 Kanal's covered area as 6,700 sq ft", () => {
+    expect(pageFacts(kanal)).toContainEqual({ label: "Covered area", value: "6,700 sq ft" });
+    expect(keyFacts(kanal)).toContainEqual({ label: "Covered area", value: "6,700 sq ft" });
+  });
+
   it("counts six bathrooms elsewhere, without the servant washroom", () => {
     expect(keyFacts(kanal)).toContainEqual({ label: "Bathrooms", value: "6" });
     expect(cardFacts(kanal)).toEqual(["5 bedrooms", "6 bathrooms", "2 storeys"]);

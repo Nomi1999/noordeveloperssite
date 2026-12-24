@@ -2,7 +2,7 @@
 import { withBase } from "../lib/paths.ts";
 import { site } from "../config/site.ts";
 import { navLinks } from "../config/nav.ts";
-import { formatHours, telUrl, whatsappDisplay as formatWhatsApp, whatsappUrl } from "../lib/contact.ts";
+import { formatAddressLines, formatHours, telUrl, whatsappDisplay as formatWhatsApp, whatsappUrl } from "../lib/contact.ts";
 import Logo from "./Logo.astro";
 import CallButton from "./CallButton.astro";
 import WhatsAppButton from "./WhatsAppButton.astro";
@@ -13,6 +13,7 @@ interface Props {
 
 const { whatsappMessage } = Astro.props;
 const { address } = site;
+const addressLines = formatAddressLines();
 const year = new Date().getFullYear();
 const whatsappDisplay = formatWhatsApp();
 ---
@@ -49,10 +50,7 @@ const whatsappDisplay = formatWhatsApp();
       <div>
         <dt class="label">Office</dt>
         <dd>
-          <address>
-            {address.street && <>{address.street}<br /></>}
-            {`${address.city}, ${address.region}`}
-          </address>
+          <address>{addressLines.join("\n")}</address>
         </dd>
       </div>
       <div>
@@ -153,6 +151,7 @@ const whatsappDisplay = formatWhatsApp();
 
   .site-footer__contact address {
     font-style: normal;
+    white-space: pre-line;
   }
 
   .site-footer__contact a,

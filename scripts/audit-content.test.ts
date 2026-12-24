@@ -57,6 +57,12 @@ describe("content audit matching", () => {
     expect(check("the plan that best suits you, from the best team")).toEqual(["best"]);
   });
 
+  it("allows the office address without allowing commercial or scheme claims elsewhere", () => {
+    expect(check("20-F, Wapda City Commercial, Faisalabad, Punjab 38000, Pakistan")).toEqual([]);
+    expect(check("Wapda City")).toEqual(["Wapda City"]);
+    expect(check("commercial units")).toEqual(["commercial"]);
+  });
+
   it("decodes entities in page text", () => {
     const [page] = extractText("<p>Starting&nbsp;from&#160;&#x50;KR</p>");
     expect(page.text).toBe("Starting from PKR");

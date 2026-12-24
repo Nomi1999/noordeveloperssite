@@ -47,6 +47,8 @@ export interface SiteConfig {
     lat: number;
     lng: number;
   };
+  /** Google Maps place link for the office */
+  mapUrl: string;
   defaultWhatsAppMessage: string;
   /**
    * What a visitor can expect when they get in touch, shown next to the Call
@@ -60,15 +62,15 @@ export const site: SiteConfig = {
   name: "Noor Developers",
   tagline: "Building the Future",
   url: "https://noordevelopers.pk",
-  phone: "+923000000000", // PLACEHOLDER(client)
-  phoneDisplay: "+92 300 0000000", // PLACEHOLDER(client)
-  whatsapp: "923000000000", // PLACEHOLDER(client)
+  phone: "+923228666650",
+  phoneDisplay: "+92 322 8666650",
+  whatsapp: "923228666650",
   email: "info@noordevelopers.pk", // PLACEHOLDER(client)
   address: {
-    street: "", // PLACEHOLDER(client)
+    street: "20-F, Wapda City Commercial",
     city: "Faisalabad",
     region: "Punjab",
-    postalCode: "38000", // PLACEHOLDER(client)
+    postalCode: "38000",
     country: "PK",
   },
   hours: [
@@ -80,9 +82,11 @@ export const site: SiteConfig = {
     },
   ],
   geo: {
-    lat: 31.4504, // PLACEHOLDER(client)
-    lng: 73.135, // PLACEHOLDER(client)
+    lat: 31.5028287,
+    lng: 73.2150028,
   },
+  mapUrl:
+    "https://www.google.com/maps/place/Noor+Mall/@31.5028287,73.2124279,17z/data=!3m1!4b1!4m6!3m5!1s0x39226f606759a995:0xda1da3479f9c0d6c!8m2!3d31.5028287!4d73.2150028!16s%2Fg%2F11svq_vyn4?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D",
   defaultWhatsAppMessage: "Hello Noor Developers, I would like to know more about building with you.",
   // Confirmed by the maintainer on 2026-11-01
   promises: [

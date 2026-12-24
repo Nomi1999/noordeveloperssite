@@ -10,10 +10,10 @@ import CallButton from "../../components/CallButton.astro";
 import WhatsAppButton from "../../components/WhatsAppButton.astro";
 import ContactNote from "../../components/ContactNote.astro";
 import { site } from "../../config/site.ts";
-import { formatHours, mapsUrl, telUrl, whatsappDisplay, whatsappUrl } from "../../lib/contact.ts";
+import { formatAddressLines, formatHours, mapsUrl, telUrl, whatsappDisplay, whatsappUrl } from "../../lib/contact.ts";
 
 const whatsappMessage = "Hello Noor Developers, I would like to talk to you about a build.";
-const { address } = site;
+const addressLines = formatAddressLines();
 ---
 
 <BaseLayout
@@ -55,11 +55,7 @@ const { address } = site;
         <div class="details__row">
           <dt class="label">Office</dt>
           <dd class="details__value">
-            <address>
-              {address.street && <>{address.street}<br /></>}
-              {`${address.city}, ${address.region}`}<br />
-              Pakistan
-            </address>
+            <address>{addressLines.join("\n")}</address>
           </dd>
           <dd>
             <a class="link-arrow" href={mapsUrl()} target="_blank" rel="noopener">
@@ -144,5 +140,6 @@ const { address } = site;
 
   address {
     font-style: normal;
+    white-space: pre-line;
   }
 </style>

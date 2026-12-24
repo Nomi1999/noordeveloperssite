@@ -1,9 +1,9 @@
 ---
 /**
  * One page per design in the registry (src/designs/sources.ts), at
- * /designs/<slug>/. Facts and floor plans come from the design data, images
- * from the render registry (src/designs/renders.ts), and the longer
- * description from src/content/designs/<slug>.md.
+ * /designs/<slug>/. Facts come from the design data, images from the render
+ * registry (src/designs/renders.ts), and the longer description from
+ * src/content/designs/<slug>.md.
  */
 import { withBase } from "../../lib/paths.ts";
 import type { GetStaticPaths, MarkdownInstance } from "astro";
@@ -15,7 +15,6 @@ import CtaBand from "../../components/sections/CtaBand.astro";
 import RenderFigure from "../../components/RenderFigure.astro";
 import FactsList from "../../components/designs/FactsList.astro";
 import Gallery from "../../components/designs/Gallery.astro";
-import LevelSwitcher from "../../components/designs/LevelSwitcher.astro";
 import Walkthrough from "../../components/designs/Walkthrough.astro";
 import { designs, type DesignEntry } from "../../designs/index.ts";
 import { cardFacts, kindLabel, pageFacts } from "../../designs/display.ts";
@@ -42,7 +41,7 @@ const whatsappMessage = `Hello Noor Developers, I am interested in your ${design
 const plot = `${facts.plot.size} plot (${plotDimensions(facts.plot)})`;
 const description = `${design.name}: a concept design by Noor Developers for a ${plot}. ${cardFacts(entry).join(", ")}. Built on your plot and delivered fully finished.`;
 const hasTour = Boolean(getWalkthrough(design.slug));
-const sections = (renders.gallery.length ? 4 : 3) + (hasTour ? 1 : 0);
+const sections = (renders.gallery.length ? 3 : 2) + (hasTour ? 1 : 0);
 const n = (i: number) => String(i).padStart(2, "0");
 const total = n(sections);
 ---
@@ -107,22 +106,6 @@ const total = n(sections);
       </section>
     )
   }
-
-  <section class="section section--paper" aria-labelledby="plans-title">
-    <div class="container">
-      <SectionHeader
-        index={n(sections - 1)}
-        total={total}
-        label="Floor plans"
-        heading="Floor plans"
-        id="plans-title"
-        intro="Every level, drawn to scale from the design data, with a room schedule under each plan."
-      />
-      <div class="block-gap">
-        <LevelSwitcher slug={design.slug} theme="light" />
-      </div>
-    </div>
-  </section>
 
   {
     hasTour && (

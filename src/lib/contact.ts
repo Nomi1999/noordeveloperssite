@@ -1,4 +1,4 @@
-import { site, type OpeningHours } from "../config/site.ts";
+import { site, type OpeningHours, type SiteConfig } from "../config/site.ts";
 
 /** `tel:` link for the company phone number (E.164). */
 export function telUrl(phone: string = site.phone): string {
@@ -42,15 +42,30 @@ export function whatsappDisplay(): string {
   return site.phone.replace(/\D/g, "") === site.whatsapp ? site.phoneDisplay : `+${site.whatsapp}`;
 }
 
+const COUNTRY_NAMES: Record<string, string> = { PK: "Pakistan" };
+
+/** Mailing-address lines as shown on the page, from street to country. */
+export function formatAddressLines(address: SiteConfig["address"] = site.address): string[] {
+  const locality = [address.city, address.region].filter(Boolean).join(", ");
+  const cityLine = [locality, address.postalCode].filter(Boolean).join(" ");
+  const country = COUNTRY_NAMES[address.country] ?? address.country;
+  return [address.street, cityLine, country].filter(Boolean);
+}
+
 /**
- * "Open in Google Maps" link for the office: a Maps search URL (opens the app
- * on phones), built from the configured coordinates, or from the address when
- * no coordinates are set. A plain link, so the page makes no map requests.
+ * "Open in Google Maps" link for the office: the configured place link when
+ * set, otherwise a Maps search built from the coordinates or, with none, the
+ * address. A plain link, so the page makes no map requests.
  */
-export function mapsUrl(geo: { lat: number; lng: number } | undefined = site.geo, address = site.address): string {
+export function mapsUrl(
+  geo: { lat: number; lng: number } | null = site.geo,
+  address: SiteConfig["address"] = site.address,
+  mapLink: string = site.mapUrl,
+): string {
+  if (mapLink) return mapLink;
   const query =
     geo && Number.isFinite(geo.lat) && Number.isFinite(geo.lng)
       ? `${geo.lat},${geo.lng}`
-      : [address.street, address.city, address.region, "Pakistan"].filter(Boolean).join(", ");
+      : formatAddressLines(address).join(", ");
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }

@@ -354,6 +354,7 @@ function drawStair(s: Sheet, stair: Stair, rise: number, direction: "UP" | "DN",
   else if (layout.outline) s.path(s.ring(layout.outline), "fp-fix");
   else s.rect(stair.x, stair.y, stair.w, stair.d, "fp-fix");
   for (const [a, b] of layout.nosings) s.line(a, b, "fp-fix-thin");
+  if (layout.landing) s.rect(...layout.landing, "fp-fix");
   if (layout.rail) s.line(layout.rail[0], layout.rail[1], "fp-fix-thin");
   const path = direction === "UP" ? layout.path : [...layout.path].reverse();
   s.polyline(path, "fp-walk");

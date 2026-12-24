@@ -166,6 +166,10 @@ export const Stair = z.object({
   extraRun: z.number().min(0).default(0),
   /** L-shaped only: width of a flight */
   flight: Length.optional(),
+  /** Spiral only: how far it turns from its foot to its top, in degrees; by default 30 for each tread */
+  sweep: z.number().positive().optional(),
+  /** Spiral only: a landing level with the floor it climbs to, from its last tread to that floor's edge */
+  landing: z.object(rect).optional(),
   /** In the open air: not under the slab above, so no stairwell or arrival room is needed */
   outdoor: z.boolean().default(false),
 });

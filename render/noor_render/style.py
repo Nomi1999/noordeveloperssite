@@ -20,7 +20,7 @@ STYLE = {
 GLOBAL = {
     "voids": False,  # finish double-height voids and stairwell edges (ceiling, walls, fascia, balustrade, pendant)
     "mergeWallPieces": False,  # paint overlapping wall pieces once (they render black in Cycles when doubled)
-    "outdoorStairs": {},  # stair id -> {"tread", "side"}: built in exterior materials
+    "outdoorStairs": {},  # stair id -> {"tread", "side"}: built in exterior materials; a spiral with "steel": timber treads in steel
     "pendant": None,  # {"length", "height"}: a linear pendant in a double-height void; with "model" and "diameter", a chandelier
     "voidCeiling": None,  # the void ceiling's slot spec
     "clearColumns": False,  # trim a window the export runs into a column to the column's face (fixups.py)
@@ -33,6 +33,8 @@ GLOBAL = {
     "terraceSliders": [],  # "<level>/<door id>": outside sliding doors given a leaf frame, a pull and a sill of their own
     "hobs": {},  # "<level>/<fixture id>" -> {"burners", "top", "knobs"}: a modelled gas hob (appliances.py)
     "facadeFinish": {},  # facade role -> "stairTread": the entrance steps in the main stair's stone, in the walkthrough only
+    "coverPanels": [],  # [level, [x0, y0, z0, x1, y1, z1] (feet), material]: a thin panel over an outside wall whose finishes lie in one plane
+    "wallEnds": [],  # [level, wall, [x, y], [x, y]] (feet): a wall piece's end moved, where two walls lie in one plane (fixups.py)
     "fixtureEdits": {},  # "<level>/<fixture id>" -> new fields, or a whole new fixture: render only (fixups.py)
     "doorFaces": {},  # "<level>/<door id>" -> an outside door's room face built like its facade: stiles, backing, pulls
 }
@@ -48,10 +50,11 @@ ROOM_OFF = ("uppers", "consoles", "waterfall", "splashback", "backlitMirror", "f
             "ceilingHeight", "door", "edgeGlow", "slotSpacing", "downlightRadius", "wall", "featurePaper", "wallTileBehindWc",
             "wallTileZones", "tiledBlocks", "showerFurring", "tileInnerWalls", "clearCladding",
             "clearOverSinks",
-            "hoodStyle", "sinkStyle", "vanityDesign")
+            "hoodStyle", "sinkStyle", "vanityDesign",
+            "joinery", "upperStyle", "tallStyle", "splashCorner", "upperSplit", "wardrobeDesign")
 NEW_CEILINGS = ("slots",)
 NEW_FEATURES = ("travertine", "fluted-tight", "oak-panel", "paper")
-PALETTE_OFF = ("metal", "door", "slat", "upper", "vanity", "wardrobe", "stairTread", "woods", "stones", "papers")
+PALETTE_OFF = ("metal", "door", "slat", "upper", "vanity", "wardrobe", "stairTread", "woods", "stones", "papers", "paints")
 LIGHTS_OFF = ("color", "coveColor", "edge", "slot", "wash", "pendant", "chandelier")
 
 

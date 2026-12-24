@@ -444,7 +444,8 @@ def glass(tag):
     EEVEE without ray tracing (where refraction falls back to the sky probe) and in Cycles.
     """
     mat, nt, bsdf = _new(tag)
-    tint = (0.86, 0.92, 0.91, 1) if tag == "glass-clear" else (0.42, 0.5, 0.52, 1)
+    tint = {"glass-clear": (0.86, 0.92, 0.91, 1), "glass-cabinet": (0.95, 0.96, 0.95, 1),
+            "glass-bronze": (0.86, 0.78, 0.7, 1)}.get(tag, (0.42, 0.5, 0.52, 1))
     bsdf.inputs["Base Color"].default_value = (0, 0, 0, 1)
     bsdf.inputs["Roughness"].default_value = 0.02
     bsdf.inputs["IOR"].default_value = 1.52
@@ -619,6 +620,8 @@ _SPECIAL = {
     "marble-bronze": marble_bronze,
     "glass-clear": lambda: glass("glass-clear"),
     "glass-tinted": lambda: glass("glass-tinted"),
+    "glass-cabinet": lambda: glass("glass-cabinet"),  # a cabinet's thin, colourless doors and shelves
+    "glass-bronze": lambda: glass("glass-bronze"),  # a wardrobe's bronze doors
     "crystal": crystal,  # made only when a chandelier asks for it
     "hedge": hedge,
     "backplate": backplate,
@@ -641,7 +644,7 @@ def get(tag):
 def apply_clay(keep_glass=False):
     """Replace every building, site and context material with one grey (geometry checks)."""
     clay = clay_material()
-    keep = {"blueprint", "backplate", "clay"} | ({"glass-clear", "glass-tinted"} if keep_glass else set())
+    keep = {"blueprint", "backplate", "clay"} | ({"glass-clear", "glass-tinted", "glass-cabinet", "glass-bronze"} if keep_glass else set())
     for obj in bpy.data.objects:
         if obj.type not in {"MESH", "CURVE"} or obj.get("vegetation") or obj.get("keep_material"):
             continue

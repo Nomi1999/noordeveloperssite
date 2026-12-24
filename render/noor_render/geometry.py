@@ -93,6 +93,10 @@ def _spiral(lid, li, st, col):
     top = st["treadPolygons"][-1]["top"] + 0.9
     boxes_object(f"stair-{lid}-{st['id']}-pole", [aabb(cx - POLE, cy - POLE, st["bottom"] - 0.4, cx + POLE, cy + POLE, top)],
                  mat, col, role="spiral", order=0.0, level=li)
+    if st.get("landing"):
+        d = st["landing"]
+        boxes_object(f"stair-{lid}-{st['id']}-landing", [aabb(d["x"], d["y"], d["top"] - TREAD, d["x"] + d["w"], d["y"] + d["d"], d["top"])],
+                     mat, col, role="spiral", order=1.0, level=li)
 
 
 def build(design, root):

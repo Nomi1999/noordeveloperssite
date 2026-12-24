@@ -107,7 +107,7 @@ def build(design, root):
             frames.append(_box_along(a, u, n, FRAME, width - FRAME, o0, o1, z1 - FRAME, z1))
             if op["type"] == "window":
                 frames.append(_box_along(a, u, n, FRAME, width - FRAME, o0, o1, z0, z0 + FRAME))
-            if op["type"] in GLAZED:
+            if op["type"] in GLAZED or (op["type"] == "door" and (op["material"] or "").startswith("glass-")):
                 count = _panes(width)
                 step = width / count
                 for i in range(1, count):

@@ -162,6 +162,17 @@ def slide_doors(design, spec):
     return done
 
 
+def move_wall_ends(design, moves):
+    """Render-only: [level, wall, old, new] (feet) moves one end of a wall's solid piece a few millimetres, where two
+    walls' faces lie in one plane and overlap, which Cycles renders black. Returns the walls moved."""
+    ft = 0.3048
+    for lid, wall, old, new in moves:
+        level = next(lv for lv in design["levels"] if lv["id"] == lid)
+        if not _stretch(level, wall, [c * ft for c in old], [c * ft for c in new]):
+            raise ValueError(f"wallEnds: no piece of {lid}/{wall} ends at {old}")
+    return [f"{m[0]}/{m[1]}" for m in moves]
+
+
 def edit_fixtures(design, spec):
     """Render-only fittings: "<level>/<fixture id>" -> fields to change on that fixture (metres, as loaded), {"remove":
     true} to take it out, or, for an id the level does not have, a whole new fixture (type, x, y, w, d, back; bottom

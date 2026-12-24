@@ -28,8 +28,8 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
-from . import appliances, fitout, geometry, materials, style, wallclip, wallpaper
-from .util import add_bevel, boxes_mesh, collection, mesh_object, offset_polygon, point_in_polygon, prism_object
+from . import appliances, fitout, geometry, joinery, materials, spiral, style, wallclip, wallpaper
+from .util import aabb, add_bevel, boxes_mesh, collection, mesh_object, offset_polygon, point_in_polygon, prism_object
 
 SHOTS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "shots")
 SKIN = geometry.SKIN
@@ -775,7 +775,13 @@ class Palette:
         if key not in self._named:
             wood = self.cfg.get("woods", {}).get(key)
             stone = self.cfg.get("stones", {}).get(key)
-            if wood:
+            paint = self.cfg.get("paints", {}).get(key)  # a plain lacquer or metal
+            if paint:
+                self._named[key] = plain(f"paint-{key}", paint["color"], paint.get("rough", 0.4), spec=paint.get("spec", 0.5),
+                                         coat=paint.get("coat", 0.0), metal=paint.get("metal", 0.0))
+            elif stone and stone.get("kind") == "image":  # a photo of the stone, laid continuous
+                self._named[key] = slab_image_material(f"stone-{key}", stone, stone.get("project", "box"))
+            elif wood:
                 self._named[key] = veneer_material(f"veneer-{key}", wood["a"], wood["b"], wood.get("rough", 0.42), wood.get("coat", 0.12))
             elif stone and stone.get("kind") == "travertine":
                 self._named[key] = travertine_material(f"stone-{key}", stone["a"], stone["b"], stone["pore"], stone.get("rough", 0.42))
@@ -826,6 +832,13 @@ class Palette:
         if not hasattr(self, "_oven_glass"):
             self._oven_glass = plain("oven-glass", [0.012, 0.012, 0.014], 0.04, spec=0.6, coat=0.5)
         return self._oven_glass
+
+    @property
+    def cabinet_led(self):
+        """The light lines inside glass-fronted cupboards, made on first use only."""
+        if not hasattr(self, "_cabinet_led"):
+            self._cabinet_led = plain("cabinet-led", (1, 0.8, 0.55), 0.5, emission=((1.0, 0.74, 0.46), self.cfg.get("cabinetGlow", 30.0)))
+        return self._cabinet_led
 
     @property
     def satin(self):
@@ -1410,7 +1423,8 @@ class Interior:
             if face_spec and exterior_wall and key not in self._pulls:
                 self._pulls.add(key)
                 self._door_face(room, face_spec, a, u, n, W, z0, z1, o_f, col)
-            if op["type"] in ("door", "double-door") and exterior_wall and not designed and key not in self._pulls:
+            if op["type"] in ("door", "double-door") and exterior_wall and not designed and key not in self._pulls \
+                    and f"{level['id']}/{op['id']}" not in self.cfg.get("terraceSliders", []):
                 # the facade fits the outside handle; inside gets a long brass pull on standoffs
                 self._pulls.add(key)
                 latch = W - SKIN - 0.12 if op.get("hinge") == "start" else SKIN + 0.12
@@ -1958,7 +1972,12 @@ class Interior:
         pal = self.palette
         parts = {"base": [], "upper": [], "vanity": [], "wardrobe": [], "basin": [], "top": [], "ceramic": [], "seat": [], "tray": [], "steel": [],
                  "mirror": [], "glass": [], "dark": [], "ledge": [], "glow": [], "console": [], "cistern": [], "apron": [],
-                 "hood": [], "oven": [], "handle": []}
+                 "hood": [], "oven": [], "handle": [],
+                 # glass-fronted cupboards (joinery.py), filled only by `upperStyle` and `wardrobeDesign`
+                 "unit": [], "gframe": [], "pane": [], "shelf": [], "cabled": [], "lacquer": [], "inlay": [], "lining": []}
+        own = room.spec.get("joinery", {})  # this room's own finishes for its joinery, by part: {"base", "upper", "counter"}
+        finish = lambda part, usual: pal.named(own[part]) if part in own else usual  # noqa: E731
+        wd = room.spec.get("wardrobeDesign")
         devices = {}  # the modelled appliances' boxes and cylinders, by material (appliances.py)
         z = room.floor_z + FLOOR_T
         handleless = self.opt(room, "cabinetry") == "handleless"
@@ -1999,7 +2018,7 @@ class Interior:
                 box("glow", 0.04, length - 0.04, 0.03, cd - 0.04, z + 0.288, z + 0.296)
             elif kind == "counter" and handleless:
                 self._modern_counter(room, fx, box, origin, u, n, length, depth, z,
-                                     uppers is not None and fx["id"] in uppers)
+                                     uppers is not None and fx["id"] in uppers, col)
             elif kind == "counter":
                 # base cabinets with a stone top, and a wall cabinet above the long run in the kitchen
                 front = depth - 0.02
@@ -2160,14 +2179,20 @@ class Interior:
                 # timber with a second door above 2.2 m; push-to-open, so only the ovens carry a bar
                 top = room.ceil_z - 0.003
                 front = depth - 0.02
-                split = z + 2.2
-                box("dark", 0, length, 0.06, depth - 0.07, z, z + 0.1)  # recessed plinth
+                split = z + room.spec.get("upperSplit", 2.2)
+                glazed = room.spec.get("tallStyle") == "glass"  # the cupboards behind framed glass, as the wall units are
+                e = 0.018 if glazed else 0.0  # inside the end panels
+                box("dark", e, length - e, 0.06, depth - 0.07, z, z + 0.1)  # recessed plinth
                 units = fx.get("units") or [["larder", length]]
                 if any(name == "oven-tower" for name, _ in units):  # the carcass stands open behind the oven's glass
                     at = 0.0
                     for name, w in units:
                         c0, c1 = max(at, 0.018), min(at + w, length - 0.018)
                         at += w
+                        if glazed:  # only under the ovens and behind the fridge: the rest is open, lit shelves
+                            if name != "larder":
+                                box("dark", c0, c1, 0, front - 0.018, z + 0.1, z + (0.69 if name == "oven-tower" else appliances.FRIDGE_H))
+                            continue
                         for b0, b1 in (((z + 0.1, z + 0.69), (z + 0.7 + appliances.OVEN_H + appliances.MICRO_H, top))
                                        if name == "oven-tower" else ((z + 0.1, top),)):
                             box("dark", c0, c1, 0, front - 0.018, b0, b1)
@@ -2192,6 +2217,18 @@ class Interior:
                                         {"kind": "v", "side": side, "zc": z0d if bar == "low" else z + 1.05,
                                          "length": 0.12 if bar == "low" else 0.45})
 
+                    if glazed:
+                        foot = {"oven-tower": 0.7 + appliances.OVEN_H + appliances.MICRO_H + 0.002,
+                                "fridge-french": appliances.FRIDGE_H + 0.006}.get(name, 0.102)
+                        g0, g1 = max(s0, 0.0185), min(s1, length - 0.0185)
+                        if room.spec.get("upperSplit"):  # a pair of doors over the fridge, and one lift-up door on each top cupboard
+                            pair = (g1 - g0) / 2 if name == "fridge-french" else 9
+                            made = joinery.glass_units(g0, g1, front, z + foot, split, door=pair, split=False) \
+                                + joinery.glass_units(g0, g1, front, split, top - 0.002, door=9, split=False)
+                        else:
+                            made = joinery.glass_units(g0, g1, front, z + foot, top - 0.002, door=9, split=split)
+                        for b in made:
+                            box(*b)
                     if name == "oven-tower":  # a drawer, an oven with a microwave over it, and a cupboard (appliances.py)
                         y0 = z + 0.7
                         y1 = y0 + appliances.OVEN_H
@@ -2200,22 +2237,51 @@ class Interior:
                         e0, e1 = max(s0, 0.018), min(s1, length - 0.018)
                         self._appliance(devices, *appliances.oven(e0, e1, front, y0), origin, u, n)
                         self._appliance(devices, *appliances.microwave(e0, e1, front, y1), origin, u, n)
-                        door(y2 + 0.002, split - 0.002, "low")
+                        if not glazed:
+                            door(y2 + 0.002, split - 0.002, "low")
                     elif name == "fridge-french":  # a white four-door fridge, flush in the joinery with a cupboard over it
                         self._appliance(devices, *appliances.fridge(s0, min(s1, length - 0.018), front), origin, u, n, z)
-                        door(z + appliances.FRIDGE_H + 0.006, split - 0.002, "low")
+                        if not glazed:
+                            door(z + appliances.FRIDGE_H + 0.006, split - 0.002, "low")
                     elif name == "ovens":
                         door(z + 0.102, z + 0.778, "drawer")
                         for o0, o1 in ((z + 0.8, z + 1.38), (z + 1.402, z + 1.98)):
                             box("oven", s0, s1, front - 0.018, front, o0, o1)
                             box("steel", s0 + 0.05, s1 - 0.05, front, front + 0.025, o1 - 0.07, o1 - 0.056)
                         door(z + 2.002, split - 0.002, "low")
-                    else:
+                    elif not glazed:
                         door(z + 0.102, split - 0.002, "tall")
-                    door(split + 0.002, top - 0.002, "low")
+                    if not glazed:
+                        door(split + 0.002, top - 0.002, "low")
+            elif kind == "worktop-cupboard":  # fixtureEdits: a cupboard standing on the counter in a corner, flush with the tall bank
+                front, low, high, top = depth - 0.02, z + 0.9005, z + 1.45, room.ceil_z - 0.003
+                split = z + room.spec["upperSplit"]
+                box("dark", 0.0, length, 0.0, front - 0.02, low, high - 0.001)
+                box("upper", 0.0015, length - 0.0015, front - 0.018, front, low + 0.003, high - 0.002)  # lifts up
+                for b in joinery.glass_units(0.0, length, front, high, split, door=9, split=False) \
+                        + joinery.glass_units(0.0, length, front, split, top - 0.002, door=9, split=False):
+                    box(*b)
             elif kind == "wardrobe":
                 top = room.ceil_z - 0.03
                 front = depth - 0.05
+                if wd:  # gloss lacquer and bronze glass (joinery.wardrobe)
+                    others = [(o["x"], o["y"], o["w"], o["d"]) for o in room.level["fixtures"] if o is not fx
+                              and o["type"] in ("wardrobe", "tall-units", "counter")]
+                    # a cupboard's face stands 5 cm inside its fixture, so the doors here start that much nearer to it
+                    blocked = [(b0 + (0.05 if b0 > 0.01 else 0.0), b1 - (0.05 if b1 < length - 0.01 else 0.0)) for b0, b1
+                               in fitout.blocked_along((origin.x, origin.y), (u.x, u.y), (n.x, n.y), length, front, others)]
+                    made, rails = joinery.wardrobe(length, front, z, top, blocked, fitout.door_runs(length, blocked, filler=0.025))
+                    for b in made:
+                        box(*b)
+                    for e0, e1 in ((-0.002, 0.0), (length, length + 0.002)):  # the lacquer on an end that stands free
+                        box("lacquer", e0, e1, 0, front - 0.021, z + 0.075, top)
+                    bars = []
+                    for r0, r1, ro, rz in rails:
+                        p = origin + u * r0 + n * ro
+                        bars.append((Vector((p.x, p.y, rz)), Vector((u.x, u.y, 0)), 0.0125, r1 - r0))
+                    if bars:
+                        cylinders(f"rails-{fx['id']}", bars, pal.named(wd["metal"]), col)
+                    continue
                 box("dark", 0, length, 0, front - 0.02, z, top)  # carcass and plinth, seen through the gaps
                 if shaker:
                     # doors only where they can open: a stretch another cupboard's end stands against (a corner) gets a
@@ -2248,8 +2314,8 @@ class Interior:
                     # a slim vertical brass pull on the edge beside the gap between each pair of doors
                     edge = s1 - 0.035 if i % 2 == 0 else s0 + 0.035
                     box("steel", edge - 0.007, edge + 0.007, front, front + 0.022, z + 0.8, z + 1.45)
-        for key, mat in (("base", pal.base), ("upper", pal.upper), ("vanity", pal.vanity), ("wardrobe", pal.wardrobe),
-                         ("basin", pal.basin), ("top", pal.counter), ("ceramic", pal.ceramic), ("seat", pal.ceramic),
+        for key, mat in (("base", finish("base", pal.base)), ("upper", finish("upper", pal.upper)), ("vanity", pal.vanity), ("wardrobe", pal.wardrobe),
+                         ("basin", pal.basin), ("top", finish("counter", pal.counter)), ("ceramic", pal.ceramic), ("seat", pal.ceramic),
                          ("tray", pal.ceramic), ("steel", pal.steel),
                          ("mirror", pal.mirror), ("glass", pal.glass), ("dark", pal.dark),
                          # a shower niche is lined in the room's own wall slab, if it has one
@@ -2263,6 +2329,14 @@ class Interior:
                 solid(f"fixtures-{key}-{room.id}", parts[key], mat, col,
                       bevel={"ceramic": 0.03, "seat": 0.012, "tray": 0.002, "handle": 0.002}.get(key, 0.003 if key in ("base", "upper", "vanity", "wardrobe", "top", "cistern", "apron", "hood") else 0.0),
                       role="interior")
+        for key, mat in (("unit", lambda: finish("upper", pal.upper)), ("gframe", lambda: materials.get("metal-dark")),
+                         ("pane", lambda: materials.get("glass-bronze" if wd else "glass-cabinet")),
+                         ("shelf", lambda: materials.get("glass-cabinet")), ("cabled", lambda: pal.cabinet_led),
+                         ("lacquer", lambda: pal.named(wd["lacquer"])), ("inlay", lambda: pal.named(wd["metal"])),
+                         ("lining", lambda: pal.named(wd["lining"]))):
+            if parts[key]:
+                solid(f"cupboard-{key}-{room.id}", parts[key], mat(), col,
+                      bevel={"lacquer": 0.0015, "inlay": 0.0008, "gframe": 0.001}.get(key, 0.0), role="interior")
         for key, (boxes, rounds) in devices.items():
             mat = pal.appliance(key)
             if boxes:
@@ -2393,15 +2467,29 @@ class Interior:
         elif style == "double":
             d0 = min(depth - 0.02, 0.5)
             cx, nw = length / 2, min(0.45, length * 0.26)
-            for a, b in ((0.004, cx - nw / 2), (cx + nw / 2, length - 0.004)):  # two handleless doors a side
+            stone = spec.get("front")  # a wall slab's key: a fixed panel of that stone each side, with no doors, and the
+            niche = "vanity"  # niche lined in it
+            if stone:
+                slab = pal.wall_tile(stone)
+                for tag, a, b in (("l", 0.0, cx - nw / 2), ("r", cx + nw / 2, length)):
+                    blocks = spec.get("blocks", 1)  # laid as this many blocks a side, an open joint between them
+                    cuts = [a + (b - a) * k / blocks for k in range(blocks + 1)]
+                    solid(f"{name}-front-{tag}", [fbox(origin, u, n, c0 + (0.003 if k else 0), c1 - (0.003 if k < blocks - 1 else 0), 0, d0, z + 0.38, z + 0.8)
+                                                  for k, (c0, c1) in enumerate(zip(cuts, cuts[1:]))], slab, col, bevel=0.003, role="interior")
+                    for c in cuts[1:-1]:
+                        box("dark", c - 0.003, c + 0.003, 0, d0 - 0.012, z + 0.381, z + 0.799)
+                solid(f"{name}-niche", [fbox(origin, u, n, cx - nw / 2, cx + nw / 2, 0, 0.018, z + 0.38, z + 0.8)], slab, col, role="interior")
+                solid(f"{name}-niche-floor", [fbox(origin, u, n, cx - nw / 2, cx + nw / 2, 0.018, d0 - 0.002, z + 0.38, z + 0.4)],
+                      pal.floor(spec["nicheFloor"]), col, role="interior")
+            for a, b in () if stone else ((0.004, cx - nw / 2), (cx + nw / 2, length - 0.004)):  # two handleless doors a side
                 box("dark", a + 0.006, b - 0.006, 0, d0 - 0.02, z + 0.38, z + 0.8)  # each side's carcass, not the niche
                 m = (a + b) / 2
                 for c, d in ((a, m), (m, b)):
                     box("vanity", c + 0.002, d - 0.002, d0 - 0.02, d0, z + 0.382, z + 0.798)
             n0, n1 = cx - nw / 2, cx + nw / 2  # the open niche, lined in the timber and lit from its top
-            for b in ((n0, n0 + 0.018, 0, d0, z + 0.38, z + 0.8), (n1 - 0.018, n1, 0, d0, z + 0.38, z + 0.8),
+            for b in () if stone else ((n0, n0 + 0.018, 0, d0, z + 0.38, z + 0.8), (n1 - 0.018, n1, 0, d0, z + 0.38, z + 0.8),
                       (n0, n1, 0, d0 - 0.01, z + 0.38, z + 0.4), (n0, n1, 0, 0.018, z + 0.38, z + 0.8)):
-                box("vanity", *b)
+                box(niche, *b)
             box("glow", n0 + 0.03, n1 - 0.03, 0.05, d0 - 0.08, z + 0.792, z + 0.797)
             box("top", 0, length, 0, d0 + 0.01, z + 0.8, z + 0.84)
             box("glow", 0.04, length - 0.04, 0.03, d0 - 0.05, z + 0.372, z + 0.378)
@@ -2421,7 +2509,7 @@ class Interior:
             z0, z1, t, rec = z + 0.38, z + 0.82, 0.04, 0.006
             zm = (z0 + z1) / 2
             for b in ((0, length, 0, d0 + 0.01, z1 - t, z1), (0, length, 0, d0, z0, z0 + t),  # top and bottom
-                      (0, t, 0, d0, z0, z1), (length - t, length, 0, d0, z0, z1),  # the two ends
+                      (0, t, 0, d0, z0 + t, z1 - t), (length - t, length, 0, d0, z0 + t, z1 - t),  # the two ends
                       (cx - 0.012, cx + 0.012, 0, d0, z0 + t, z1 - t)):  # the slim divider
                 box("top", *b)
             box("vanity", t, length - t, 0, 0.018, z0 + t, z1 - t)  # the back, timber, seen in the hollow
@@ -2696,7 +2784,7 @@ class Interior:
                 and fx["y"] - 0.01 <= h["y"] + h["d"] / 2 <= fx["y"] + fx["d"] + 0.01]
         return fitout.spans_along((origin.x, origin.y), (u.x, u.y), length, hobs, margin)
 
-    def _modern_counter(self, room, fx, box, origin, u, n, length, depth, z, upper):
+    def _modern_counter(self, room, fx, box, origin, u, n, length, depth, z, upper, col):
         """A handleless counter: flat fronts opened from a recessed groove under a thin stone top, the top running down
         a free end as a waterfall, a stone slab splashback, and wall units to the ceiling with a light line beneath."""
         spec = room.spec
@@ -2711,6 +2799,11 @@ class Interior:
         w = length / mods
         if fx.get("plain"):  # fixtureEdits: the end of a run, a plain panel with no doors or drawers
             box("base", 0.0015, length - 0.0015, front - 0.018, front, z + 0.102, z + 0.82)
+            mods = 0
+        if fx.get("fronts"):  # fixtureEdits: each front in turn, [start, end, "door", "drawers" or "panel"], in metres along
+            for f0, f1, front_kind in fx["fronts"]:
+                for z0, z1 in ((0.102, 0.43), (0.462, 0.82)) if front_kind == "drawers" else ((0.102, 0.82),):
+                    box("base", f0 + 0.0015, f1 - 0.0015, front - 0.018, front, z + z0, z + z1)
             mods = 0
         for i in range(mods):
             s0, s1 = i * w + 0.0015, (i + 1) * w - 0.0015
@@ -2736,7 +2829,11 @@ class Interior:
                             for o in room.level["fixtures"])
                 if room.contains(probe) and not taken:
                     a0, a1 = (-0.03, 0.0) if end == 0.0 else (length, length + 0.03)
-                    box("top", a0, a1, 0, depth, z, top1)
+                    if spec["waterfall"] == "panel":  # the stone on top only: a panel like the fronts closes the end
+                        box("top", a0, a1, 0, depth, z + 0.87, top1)
+                        box("base", a0, a1, 0, depth, z, z + 0.8695)
+                    else:
+                        box("top", a0, a1, 0, depth, z, top1)
         behind = self._behind(room, origin, u, length)
         if spec.get("splashback") == "slab" and not fx.get("detached"):
             high = z + 1.45 if upper else top1 + spec.get("splashHeight", 0.55)
@@ -2752,6 +2849,9 @@ class Interior:
                         continue
                     nxt += [(s0, o0, h), (o0, o1, min(h, bottom - 0.01)), (o1, s1, h)]
                 spans = [(max(s0, 0.0), min(s1, length), h) for s0, s1, h in nxt]
+            if spec.get("splashCorner") and "upperFrom" in fx:  # on into the corner over the counter it meets
+                ax = 0 if abs(u.x) > 0.5 else 1
+                spans.append((-(origin[ax] - fx["upperFrom"]) * u[ax] + 0.0125, 0.0, high))
             for s0, s1, h in spans:
                 if s1 - s0 > 0.01 and h - top1 > 0.02:
                     box("top", s0, s1, 0, 0.012, top1, h)
@@ -2764,10 +2864,21 @@ class Interior:
             # units start when they carry on past the counter's start into the corner over the counter it meets
             ax = 0 if abs(u.x) > 0.5 else 1
             lead = max(0.0, (origin[ax] - fx["upperFrom"]) * u[ax]) if "upperFrom" in fx else 0.0
-            spans = self._gaps(length + lead, [(c0 + lead, c1 + lead) for c0, c1 in clear], least=0.3)
+            corner = fx.get("upperCorner")  # fixtureEdits: a unit across the corner, and on along the other wall to a window
+            if corner:
+                clear.append((-lead - 1.0, self._corner_uppers(room, corner, origin, u, n, zb, zt, col)))
+            spans = self._gaps(length + lead, [(c0 + lead, c1 + lead) for c0, c1 in clear], least=0.25 if corner else 0.3)
             for s0, s1 in [(a - lead, b - lead) for a, b in spans]:
                 run = s1 - s0
-                if shaker:  # finished ends in the units' timber where a run stops (beside a hood or a window)
+                if spec.get("upperStyle") == "glass":  # framed glass doors over lit shelves (joinery.glass_units)
+                    if spec.get("upperSplit"):  # two tiers parted at one height all round, the top one a single lift-up door
+                        zs = z + spec["upperSplit"]
+                        made = joinery.glass_units(s0, s1, 0.33, zb, zs, split=False) + joinery.glass_units(s0, s1, 0.33, zs, zt, door=9, split=False)
+                    else:
+                        made = joinery.glass_units(s0, s1, 0.33, zb, zt)
+                    for b in made:
+                        box(*b)
+                elif shaker:  # finished ends in the units' timber where a run stops (beside a hood or a window)
                     box("dark", s0 + 0.016, s1 - 0.016, 0, 0.33 - 0.018, zb, zt)
                     for e0 in (s0, s1 - 0.016):
                         box("upper", e0, e0 + 0.016, 0, 0.33 - 0.018, zb, zt)
@@ -2775,7 +2886,7 @@ class Interior:
                     box("dark", s0, s1, 0, 0.33 - 0.018, zb, zt)
                 ups = max(1, round(run / 0.5))
                 uw = run / ups
-                for i in range(ups):
+                for i in range(0 if spec.get("upperStyle") == "glass" else ups):
                     a0, a1 = s0 + i * uw + 0.0015, s0 + (i + 1) * uw - 0.0015
                     if not shaker:
                         box("upper", a0, a1, 0.33 - 0.018, 0.33, zb + 0.002, zt - 0.002)
@@ -2792,6 +2903,58 @@ class Interior:
                 self.lights.append({"kind": "wash", "room": room.id, "at": (at.x, at.y, zb - 0.02), "length": max(0.3, run - 0.1),
                                     "angle": math.atan2(u.y, u.x)})
 
+    def _corner_uppers(self, room, corner, origin, u, n, zb, zt, col):
+        """`upperCorner` on a counter (fixtureEdits, off by default): {"at": [x, y] the corner of the two walls' faces, "along":
+        how far the corner unit runs along this counter's wall, "out": and along the other wall, "to": where the units on
+        that wall end (a window's edge), "post": the slim post between their doors}, in metres. One angled glass door
+        crosses the corner; a second unit, hinged at the window, carries on to it. Returns where the corner unit ends
+        along this counter."""
+        at = Vector(corner["at"]) + (u + n) * 0.018  # clear of both painted walls, as the counters are
+        a, w, end, post, deep = corner["along"], corner["out"], corner["to"], corner["post"], 0.33
+        zs = room.floor_z + FLOOR_T + room.spec["upperSplit"]
+        prisms, boxes = {}, {}
+        for t0, t1 in ((zb, zs), (zs, zt)):
+            for part, poly, z0, z1 in joinery.corner_unit(a, w, deep, t0, t1):
+                prisms.setdefault(part, []).append(([at + u * x + n * y for x, y in poly], z0, z1))
+            made = joinery.glass_units(w, end, deep, t0, t1, door=9, split=False)
+            # its door stands clear of the corner's: the post takes the first few centimetres of the face
+            made = [b for b in made if b[0] not in ("gframe", "pane")] + joinery.glass_door(w + post, end - joinery.GAP, deep, t0, t1)
+            made.append(("gframe", w + 0.001, w + post - joinery.GAP, deep - joinery.DOOR_T, deep, t0, t1))
+            for part, *b in made:
+                boxes.setdefault(part, []).append(fbox(at, n, u, *b))
+        finish = {"unit": self.palette.named(room.spec["joinery"]["upper"]), "gframe": materials.get("metal-dark"),
+                  "pane": materials.get("glass-cabinet"), "shelf": materials.get("glass-cabinet"), "cabled": self.palette.cabinet_led}
+        for part, mat in finish.items():
+            bevel = 0.001 if part == "gframe" else 0.0
+            solid(f"cupboard-corner-{part}-{room.id}", boxes[part], mat, col, bevel=bevel, role="interior")
+            verts, faces = [], []
+            for poly, z0, z1 in prisms[part]:
+                k, m = len(verts), len(poly)
+                verts += [(p.x, p.y, z0) for p in poly] + [(p.x, p.y, z1) for p in poly]
+                faces += [tuple(range(k, k + m)), tuple(range(k + m, k + 2 * m))]
+                faces += [(k + i, k + (i + 1) % m, k + m + (i + 1) % m, k + m + i) for i in range(m)]
+            obj = mesh_object(f"cupboard-angled-{part}-{room.id}", verts, faces, mat, col, role="interior")
+            bm = bmesh.new()
+            bm.from_mesh(obj.data)
+            bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+            bm.to_mesh(obj.data)
+            bm.free()
+            if bevel:
+                add_bevel(obj, bevel)
+        # the light line under the units' front edge, as the straight runs have: across the corner, then on to the window
+        p, q = at + u * deep + n * w, at + u * a + n * deep
+        d = (q - p).normalized()
+        back = Vector((-d.y, d.x))
+        if back.dot(u + n) > 0:
+            back = -back
+        solid(f"cupboard-corner-glow-{room.id}", [fbox(p, d, back, 0.05, (q - p).length - 0.05, 0.03, 0.06, zb - 0.005, zb),
+                                                  fbox(at, n, u, w + 0.03, end - 0.03, 0.27, 0.3, zb - 0.005, zb)],
+              self.palette.led, col, role="interior")
+        for spot, length, turn in ((at + u * (a * 0.5) + n * (w * 0.5), 0.35, u), (at + n * ((w + end) / 2) + u * 0.26, end - w - 0.08, n)):
+            self.lights.append({"kind": "wash", "room": room.id, "at": (spot.x, spot.y, zb - 0.02), "length": max(0.15, length),
+                                "angle": math.atan2(turn.y, turn.x)})
+        return (at - origin).dot(u) + a
+
     # ---- the stair: finished treads and painted risers and sides over the structural concrete
     def stairs(self, li, level):
         """Finished stairs. The exported stair is a solid mass of concrete under every step, which would fill the
@@ -2804,7 +2967,13 @@ class Interior:
         rails_style = self.cfg.get("style", {}).get("stairRails")
         both_axes = rails_style in ("both", "all", "glass")
         all_sides = rails_style in ("all", "glass")
+        for i, (lid, b, tag) in enumerate(self.cfg.get("coverPanels", [])):
+            if lid == level["id"]:
+                solid(f"cover-{lid}-{i}", [aabb(*(c * 0.3048 for c in b))], materials.get(tag), col, role="interior")
         for st in level["stairs"]:
+            if st.get("treadPolygons") and (outdoor.get(st["id"]) or {}).get("steel"):
+                self._steel_spiral(level, st, outdoor[st["id"]], col)
+                continue
             if st.get("outdoor") or not st.get("steps"):
                 continue
             out = outdoor.get(st["id"])
@@ -2943,6 +3112,63 @@ class Interior:
         if paint:
             solid(f"stair-paint-{level['id']}", paint, pal.wall, col, role="interior")
             solid(f"stair-treads-{level['id']}", treads, pal.stair_tread, col, bevel=0.003, role="interior")
+
+    def _steel_spiral(self, level, st, spec, col):
+        """An outdoor spiral stair in steel and timber (`outdoorStairs` with "steel": true), after the client's photo: a round
+        pole, timber wedge treads with a light line under each, a curved outer band carrying upright bars and a
+        handrail, and a railed landing to the floor above. It takes the place of the exported plain one."""
+        for o in [o for o in bpy.data.objects if o.name.startswith(f"stair-{level['id']}-{st['id']}-")]:
+            bpy.data.objects.remove(o, do_unlink=True)
+        pal, name, up = self.palette, f"spiral-{level['id']}-{st['id']}", Vector((0, 0, 1))
+        steel, wood = materials.get(spec["steel"]) if isinstance(spec["steel"], str) else materials.get("metal-dark"), pal.named(spec["tread"])
+        sp = spiral.Spiral(st)
+        cx, cy = sp.c
+        cylinders(f"{name}-pole", [(Vector((cx, cy, sp.bottom)), up, spiral.POLE, sp.top + spiral.GUARD + 0.1 - sp.bottom),
+                                   (Vector((cx, cy, sp.bottom)), up, 0.13, 0.012)], steel, col)
+        for i, (poly, z0, z1) in enumerate(sp.wedges()):
+            obj = prism_object(f"{name}-tread-{i}", poly, [], z0, z1, wood, col, bevel=False, role="interior")
+            add_bevel(obj, 0.003)
+        glows = []
+        for (x, y), d, length, z1, w, t in sp.lights():
+            glows.append(fbox(Vector((x, y)), Vector(d), Vector((-d[1], d[0])), 0, length, -w / 2, w / 2, z1 - t, z1 - 0.0005))
+        solid(f"{name}-lights", glows, pal.cabinet_led, col, role="interior")
+        # the outer band: one strip of plate following the climb
+        bm = bmesh.new()
+        rings = []
+        for a, z0, z1 in sp.band_quads():
+            (xi, yi), (xo, yo) = sp.at(sp.r - sp.band, a), sp.at(sp.r, a)
+            rings.append([bm.verts.new(p) for p in ((xi, yi, z0), (xo, yo, z0), (xo, yo, z1), (xi, yi, z1))])
+        for r0, r1 in zip(rings, rings[1:]):
+            for k in range(4):
+                f = bm.faces.new((r0[k], r0[(k + 1) % 4], r1[(k + 1) % 4], r1[k]))
+                f.smooth = k in (1, 3)  # the two broad faces
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1][::-1])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        for e in bm.edges:
+            if len(e.link_faces) == 2 and e.link_faces[0].normal.angle(e.link_faces[1].normal) > 0.6:
+                e.smooth = False
+        me = bpy.data.meshes.new(f"{name}-band")
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(steel)
+        obj = bpy.data.objects.new(me.name, me)
+        obj["role"] = "interior"
+        col.objects.link(obj)
+        bars = [(Vector((x, y, z0)), up, 0.007, z1 - z0) for x, y, z0, z1 in sp.balusters()]
+        self._tube(f"{name}-handrail", sp.handrail(), 0.019, steel, col)
+        land = st.get("landing")
+        if land:
+            x0, y0, x1, y1, zt = land["x"], land["y"], land["x"] + land["w"], land["y"] + land["d"], land["top"]
+            solid(f"{name}-deck", [aabb(x0 + 0.002, y0, zt - 0.04, x1, y1 - 0.012, zt)], wood, col, bevel=0.002, role="interior")
+            # a steel tray under the deck, its fascia along the open side, and at the start beside the pole
+            solid(f"{name}-tray", [aabb(x0 + 0.002, y0, zt - 0.055, x1, y1 - 0.012, zt - 0.0405), aabb(x0 + 0.002, y1 - 0.012, zt - 0.24, x1, y1, zt + 0.04)],
+                  steel, col, bevel=0.0015, role="interior")
+            n = max(1, round((x1 - x0) / 0.11))
+            yr = y1 - 0.006
+            bars += [(Vector((x0 + 0.02 + (x1 - x0 - 0.04) * k / n, yr, zt + 0.03)), up, 0.007, spiral.GUARD - 0.03) for k in range(n + 1)]
+            self._tube(f"{name}-landing-rail", [(cx, cy, zt + spiral.GUARD), (x0 + 0.02, yr, zt + spiral.GUARD), (x1, yr, zt + spiral.GUARD)], 0.019, steel, col)
+        cylinders(f"{name}-bars", bars, steel, col)
 
     def _stair_glass_line(self, li, st):
         """The line of a dog-leg's glass rail (`stairRails: "glass"`), ending on the line of the balustrade round the

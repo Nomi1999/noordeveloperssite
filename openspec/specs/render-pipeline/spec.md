@@ -180,8 +180,8 @@ The pipeline SHALL be able to build the inside of a design's rooms from the same
 - **THEN** the room's walls continue up to the higher ceiling, the slab edge is finished, and a balustrade runs along the void's edge on the upper floor
 
 #### Scenario: Indoor and outdoor stairs
-- **WHEN** the 1 Kanal's dog-leg main stair and its L-shaped terrace stair to the roof are seen in panoramas
-- **THEN** the main stair is a finished interior stair with a balustrade, the terrace stair is a finished exterior stair with a rail or side wall, and neither shows the exported solid mass under its steps
+- **WHEN** the 1 Kanal's dog-leg main stair and its spiral terrace stair to the roof are seen in panoramas
+- **THEN** the main stair is a finished interior stair with a balustrade, the terrace stair is a finished steel spiral with timber treads and a handrail, and neither shows the exported plain stair
 
 #### Scenario: Paint or wallpaper per room
 - **WHEN** the 10 Marla drawing room is configured with a wallpaper and its foyer with a paint colour
@@ -391,10 +391,10 @@ An interior configuration SHALL be able to hang a modelled chandelier in a doubl
 - **THEN** no chandelier is built and its light is absent
 
 ### Requirement: Shaker fronts
-A design whose style sets `fronts` to `shaker` SHALL build every cabinet, wall unit, tall unit and wardrobe door, and every counter drawer, as a frame round a recessed panel, with a slim bar handle on standoffs in the palette's metal finish: vertical at the edge away from the hinge on a door, horizontal on a drawer's top rail. Wardrobes taller than 2.6 m SHALL have loft doors above doors 2.15 m high. Wall units taller than 1.2 m SHALL be in two tiers. Vanity drawers SHALL stay flat, with a short bar each. With `fronts` at its default, every front SHALL build as before.
+A design whose style sets `fronts` to `shaker` SHALL build every cabinet, wall unit, tall unit and wardrobe door, and every counter drawer, as a frame round a recessed panel, with a slim bar handle on standoffs in the palette's metal finish: vertical at the edge away from the hinge on a door, horizontal on a drawer's top rail. Wardrobes taller than 2.6 m SHALL have loft doors above doors 2.15 m high. Wall units taller than 1.2 m SHALL be in two tiers. Vanity drawers SHALL stay flat, with a short bar each. With `fronts` at its default, every front SHALL build as before. A room MAY set `fronts` itself, over the design's style, and a room's `wardrobeDesign` SHALL take the place of Shaker wardrobes in it.
 
 #### Scenario: A wardrobe reads as joinery
-- **WHEN** a 1 Kanal wardrobe is rendered
+- **WHEN** a wardrobe is rendered in a Shaker room with no `wardrobeDesign`
 - **THEN** each door shows a frame round a recessed panel and a bar handle, with a loft door over it
 
 #### Scenario: Other houses unchanged
@@ -432,3 +432,28 @@ A door named in the design-wide `doorFaces` SHALL show, on its room side, a back
 #### Scenario: 1 Kanal main door
 - **WHEN** the 1 Kanal entrance hall is rendered
 - **THEN** the main door shows a dark backing, four walnut stiles and two long black pulls, as the porch view shows its outside
+
+### Requirement: Glass-fronted cabinets and lacquered wardrobes
+A room configured with `upperStyle: "glass"` SHALL build its wall units as lined boxes with glass doors in slim metal frames, glass shelves and light lines, stopping at the same windows, hoods and sinks as other wall units. A room configured with `wardrobeDesign` SHALL build its wardrobes with bronze glass doors along their whole width over a lit inside, lacquered loft doors and a lit plinth, with only a slim metal post where two cupboards meet at a corner. A room with `tallStyle: "glass"` SHALL glaze the cupboards of its tall units in the same way as its wall units. A room's `joinery` SHALL name its own base, wall unit and counter finishes. With none of these keys set, every room SHALL build as before.
+
+#### Scenario: Kitchen wall units
+- **WHEN** the 1 Kanal kitchen is rendered
+- **THEN** its wall units show empty lit shelves through glass doors in dark metal frames
+
+#### Scenario: Other houses unchanged
+- **WHEN** the 5 Marla, 10 Marla and 2 Kanal views are rendered again
+- **THEN** their images match the earlier renders within one level per pixel
+
+### Requirement: Spiral stair with a landing
+A spiral stair in the plan data MAY set its total turn (`sweep`) and a landing at its top. Without them its plan and export SHALL be unchanged. An outdoor spiral configured with `steel` SHALL be built in panoramas with a round pole, timber wedge treads with a light line under each, a curved steel band, upright bars and a handrail that runs on along the landing.
+
+#### Scenario: 1 Kanal roof stair
+- **WHEN** the 1 Kanal's stair terrace is rendered
+- **THEN** the spiral climbs one and a half turns and its landing meets the gap in the roof parapet
+
+### Requirement: Glazed outside door
+An outside door whose material is a glass SHALL be built as a frame round a pane, not as a timber leaf. One named in `terraceSliders` SHALL have a framed leaf with long pulls on both faces and a sill.
+
+#### Scenario: Dressing room 3's door
+- **WHEN** the 1 Kanal's dressing room 3 is rendered
+- **THEN** the terrace over the porch is seen through a dark-framed glass door

@@ -544,6 +544,8 @@ export interface StairLayout {
   rail?: [Pt, Pt];
   /** What it covers in plan, when that is not its rectangle */
   outline?: Poly;
+  /** Spiral only: the landing its last tread steps up to, level with the floor above */
+  landing?: StairStep["rect"];
   /** Spiral only: its wedge-shaped treads, in order of climbing */
   wedges?: { outline: Poly; top: number }[];
 }
@@ -552,7 +554,7 @@ export interface StairLayout {
 const RISER_TARGET = 7 / 12;
 /** The shallowest tread a stair is laid out with: 10 inches */
 const TREAD_MIN = 10 / 12;
-/** A spiral stair turns this far per tread */
+/** A spiral stair turns this far per tread, unless it names its own `sweep` */
 const SPIRAL_STEP = Math.PI / 6;
 
 /**
@@ -719,16 +721,27 @@ function spiralLayout(stair: Stair, rise: number): StairLayout {
   const risers = Math.ceil(rise / RISER_TARGET - 1e-9);
   const riser = rise / risers;
   const at = (radius: number, angle: number): Pt => [c[0] + radius * Math.cos(angle), c[1] + radius * Math.sin(angle)];
+  const step = stair.sweep === undefined ? SPIRAL_STEP : (stair.sweep * Math.PI) / 180 / (risers - 1);
   const wedges = Array.from({ length: risers - 1 }, (_, i) => {
-    const [a0, a1] = [start + i * SPIRAL_STEP, start + (i + 1) * SPIRAL_STEP];
+    const [a0, a1] = [start + i * step, start + (i + 1) * step];
     return { outline: [at(hub, a0), at(r, a0), at(r, (a0 + a1) / 2), at(r, a1), at(hub, a1)], top: (i + 1) * riser };
   });
   // One full turn is enough to draw: the plan shows the top of the stair over the rest
-  const turn = Math.round((2 * Math.PI) / SPIRAL_STEP);
-  const nosings = Array.from({ length: turn }, (_, i): [Pt, Pt] => [at(hub, start + i * SPIRAL_STEP), at(r, start + i * SPIRAL_STEP)]);
+  const turn = Math.floor((2 * Math.PI) / step + 1e-9);
+  const nosings = Array.from({ length: turn }, (_, i): [Pt, Pt] => [at(hub, start + i * step), at(r, start + i * step)]);
   const walk = r * 0.65;
-  const path = Array.from({ length: turn - 1 }, (_, i) => at(walk, start + (i + 0.5) * SPIRAL_STEP));
-  return { risers, riser, tread: SPIRAL_STEP * walk, steps: [], nosings, path, wedges };
+  const path = Array.from({ length: turn - 1 }, (_, i) => at(walk, start + (i + 0.5) * step));
+  const { landing } = stair;
+  return {
+    risers,
+    riser,
+    tread: step * walk,
+    steps: [],
+    nosings,
+    path,
+    wedges,
+    ...(landing ? { landing: [landing.x, landing.y, landing.w, landing.d] } : {}),
+  };
 }
 
 // ---- Labels ----

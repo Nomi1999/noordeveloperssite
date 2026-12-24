@@ -154,6 +154,19 @@ describe("Design vocabulary", () => {
     expect(parsed.site.boundary.gates[0].open).toBe(true);
   });
 
+  it("turns a spiral through its own sweep, up to a landing level with the floor above", () => {
+    const landing = { x: 4.6, y: 46.2, w: 5.8, d: 2.1 };
+    const layout = stairLayout(stair({ type: "spiral", x: 1.6, y: 46.2, w: 6, d: 6, up: "rear", sweep: 540, landing }), 11.5);
+    expect(layout.wedges).toHaveLength(layout.risers - 1);
+    // The foot is on the rear side of the pole and the last tread ends on the front side, on the landing's start
+    const [first, last] = [layout.wedges![0].outline, layout.wedges!.at(-1)!.outline];
+    expect(first[1][0]).toBeCloseTo(4.6, 6);
+    expect(first[1][1]).toBeCloseTo(52.2, 6);
+    expect(last[3][0]).toBeCloseTo(4.6, 6);
+    expect(last[3][1]).toBeCloseTo(46.2, 6);
+    expect(layout.landing).toEqual([4.6, 46.2, 5.8, 2.1]);
+  });
+
   it("leaves an outdoor stair out of the checks for stairs under a slab", () => {
     const base = plan();
     const withStair = structuredClone(base);

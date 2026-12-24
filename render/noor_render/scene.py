@@ -49,6 +49,8 @@ class Scene:
                 print(f"walkthrough: glazed doors: {sorted(fixups.glaze_doors(design, icfg['glazedDoors']))}")
             if icfg.get("slidingDoors"):  # sliding glass doors in widened openings
                 print(f"walkthrough: sliding doors: {fixups.slide_doors(design, icfg['slidingDoors'])}")
+            if icfg.get("wallEnds"):
+                print(f"walkthrough: wall ends: {fixups.move_wall_ends(design, icfg['wallEnds'])}")
             if (icfg.get("roomDoors") or {}).get("outside"):  # outside doors to the room doors' design
                 print(f"walkthrough: outside room doors: {fixups.outside_room_doors(design, icfg['roomDoors']['outside'])}")
             if icfg.get("fixtureEdits"):  # render-only fittings from the developer's drawings

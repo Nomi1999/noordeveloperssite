@@ -213,9 +213,17 @@ Glass doors SHALL stand in fluted wood in the dark finish of the room doors: hin
 
 The main stair SHALL have a frameless glass railing with the same shoe, glass and cap as the first-floor gallery's, and SHALL join it at the stair head with no gap or step.
 
-The master bath SHALL have the near-black onyx-look slab on its floor and all its walls. Bath 4 SHALL have the pale veined marble on all its walls. Bath 3 SHALL have the rust and copper slab on the wall facing its door, and the beige stone on its floor and other walls. Bath 2 SHALL have the woven khaki tile on the whole wall behind the WC and shower, and shelves built into its long wall in that wall's grey stone, with no bench.
+The master bath SHALL have the near-black onyx-look slab on its floor and all its walls. Bath 4 SHALL have the pale veined marble on all its walls. Bath 3 SHALL have the rust and copper slab on the wall facing its door, and the beige stone on its floor and other walls. Bath 2 SHALL have the woven khaki tile on the whole wall behind the WC and shower and on no other wall, its grey stone behind the vanity's mirror, and shelves built into its long wall in that wall's grey stone, with no bench.
 
-Each bathroom in the tour SHALL have a floating vanity with a backlit mirror, in the room's own finishes. Cabinets, wall units, tall units, wardrobes and vanities SHALL have framed (Shaker) fronts with slim dark-bronze bar handles. Wall units, tall units, wardrobes and vanities SHALL be in smoked oak, and kitchen base units SHALL stay dark. Wardrobes SHALL have loft doors above their tall doors. The raw kitchen SHALL have a window beside its outside door, from worktop height to the door head, and wall units over its counter with a hood over the hob and none over the sink. Kitchen hobs SHALL have steel chimney hoods, and kitchen sinks SHALL be steel bowls set under the stone with gooseneck mixers. The end of the kitchen's L-shaped counter SHALL be a plain panel. The main door SHALL look the same from the entrance hall as from the porch: dark, with four walnut stiles and two long black pulls.
+Each bathroom in the tour SHALL have a floating vanity with a backlit mirror, in the room's own finishes. Bath 2's vanity SHALL have a pale veined marble top over two fixed blocks of grey stone, with no doors, on each side of an open lit niche. The other vanities SHALL be in smoked oak where they have timber.
+
+The main and raw kitchens SHALL have wall units with clear glass doors in slim dark metal frames over lit, empty glass shelves; flat taupe fronts without handles on their base units; and near-black marble with fine gold and cream veins on their worktops and splashbacks. The end of the L-shaped counter SHALL be a taupe panel under the stone. The larder and the cupboards over the ovens and the fridge SHALL have the same framed glass doors as the wall units. The main kitchen SHALL have cabinets on three walls: an angled corner unit between the hood and the window, wall units running up to the window's edge, none over the window, and a cupboard on the worktop beside the larder. The first-floor kitchenette SHALL keep framed smoked-oak fronts with bar handles.
+
+The tall cupboards of the bath suites SHALL fill their wall from side to side with bronze glass doors in slim gold metal frames, with a lit plinth and lit, empty insides, and lacquered loft doors above in a colour of each suite's own: greige in Bath 1, graphite in Bath 2's dressing room, cappuccino in Bath 3's, ivory in Bath 4 and bronze-brown in the master bath.
+
+Bath 3's dressing room SHALL have cupboards on its side wall only, and a glass door in its front wall to the terrace over the porch, which SHALL be part of the tour. The terrace off the family lounge SHALL have a black steel spiral stair with timber treads, a light line under each, climbing to the roof.
+
+The raw kitchen SHALL have a window beside its outside door, from worktop height to the door head, and wall units over its counter with a hood over the hob and none over the sink. Kitchen hobs SHALL have steel chimney hoods, and kitchen sinks SHALL be steel bowls set under the stone with gooseneck mixers. The end of the kitchen's L-shaped counter SHALL be a plain panel. The main door SHALL look the same from the entrance hall as from the porch: dark, with four walnut stiles and two long black pulls.
 
 Spaces the developer has not yet specified take the tile of the room they open off. Spot descriptions SHALL match these finishes and name no brand.
 
@@ -237,9 +245,16 @@ Spaces the developer has not yet specified take the tile of the room they open o
 
 #### Scenario: Raw kitchen
 - **WHEN** a visitor stands in the raw kitchen
-- **THEN** a window beside the side door rises from the worktop to the door head, and smoked-oak wall units run either side of a hood over the hob, with none over the sink
+- **THEN** a window beside the side door rises from the worktop to the door head, and glass-fronted wall units in dark metal frames run either side of a hood over the hob, with none over the sink
 
 #### Scenario: Main door from inside
 - **WHEN** a visitor at the entrance hall looks back at the main door
 - **THEN** it shows the dark backing, walnut stiles and long black pulls it shows from the porch
 
+#### Scenario: Terrace over the porch
+- **WHEN** a visitor in bedroom 3's dressing room goes through its glass door
+- **THEN** they stand on the terrace over the porch and can walk back in the same way
+
+#### Scenario: Bath 2 tiles
+- **WHEN** a visitor looks at Bath 2's vanity
+- **THEN** the wall behind the mirror is the room's grey stone, and the khaki tile is only on the WC and shower wall

@@ -89,7 +89,7 @@ describe("1 Kanal house", () => {
     expect(facts.roof.stairRoom).toBe(false);
     expect(facts.roof.tanks).toBeGreaterThanOrEqual(1);
     const toRoof = design.levels.flatMap((l) => l.stairs).filter((s) => s.to === "roof");
-    expect(toRoof.map((s) => s.type).sort()).toEqual(["l-shaped", "spiral"]);
+    expect(toRoof.map((s) => s.type).sort()).toEqual(["spiral", "spiral"]);
     expect(toRoof.every((s) => s.outdoor)).toBe(true);
     // The parapet stands open where each stair arrives
     expect(level("roof").parapets.every((p) => !p.closed)).toBe(true);

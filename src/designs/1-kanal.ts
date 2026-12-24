@@ -4,7 +4,7 @@
  * Ground: porch, double-height stair lobby, drawing room with powder room, dining,
  * kitchen and raw kitchen, TV lounge, two bedrooms with baths.
  * First: three bedrooms with baths, TV lounge with kitchenette, study, four terraces.
- * Roof: parapet and hidden tanks. No stair room: an outdoor stair climbs from the terrace.
+ * Roof: parapet and hidden tanks. No stair room: an outdoor spiral stair climbs from the terrace.
  */
 import {
   BOUNDARY_BASE,
@@ -158,8 +158,9 @@ const house: FacadeInput[] = [
   ...cladding("feature-black", feature(0.02, 4.6, 28.5), "plaster-charcoal"),
   ...ledLines("feature-led", feature(0.02, 4.6, 28.5), [1.95, 2.6]),
   ...slatRun("feature-slat-a", feature(4.6, 10.7, 28)),
-  ...cladding("feature-glass-back", feature(10.7, 13.6, 28), "plaster-charcoal", { depth: 0.05 }),
-  ...cladding("feature-glass", feature(10.7, 13.6, 28), "glass-tinted", { out: 0.05, depth: 0.02 }),
+  // Under the hood it is the glass door from dressing room 3
+  ...cladding("feature-glass-back", feature(10.7, 13.6, 28), "plaster-charcoal", { depth: 0.05, holes: [hole(0.6, 3, 13.5, 21.5)] }),
+  ...cladding("feature-glass", feature(10.7, 13.6, 28), "glass-tinted", { out: 0.05, depth: 0.02, holes: [hole(0.6, 3, 13.5, 21.5)] }),
   ...slatRun("feature-slat-b", feature(13.6, 20.125, 28)),
   box("feature-hood", "hood", "metal-dark", [7.2, 21.3], [15.9, 22.8], 21.5, 22),
   ...washLights("feature-wash", feature(0, 20.125, 28), [7.9, 9.2, 10.3, 14.1, 15.2], above(21.45), 0.35),
@@ -471,6 +472,7 @@ export default defineDesign({
         door("terrace-door", "pier-right", 2.6, { width: 3.2, opensTo: "right", material: "wood-panel" }),
         win("lobby-strip", "lobby-front", 1.5, 5, { sill: 0, height: 10.5 }),
         vent("block-vent", "block-rear", 0.425, 2.55),
+        door("dress-terrace-door", "front-block", 10.925, { width: 2.3, opensTo: "left", hinge: "start", material: "glass-clear" }),
         door("stair-terrace-door", "terrace-wall", 2.75, { type: "sliding-door", width: 9.7 }),
         door("bed3-door", "lobby-side", 19.4, { width: 3.9, opensTo: "left", hinge: "end" }),
         door("lounge-door", "lounge-front", 17.55, { type: "double-door", width: 6, opensTo: "left" }),
@@ -533,7 +535,6 @@ export default defineDesign({
         fixture("b5-vanity", "vanity", [5.3, 23.6], [5.5, 2], "front"),
         fixture("b5-wc", "wc", [0.8, 28], [2, 1.8], "left"),
         fixture("d3-wardrobe-a", "wardrobe", [18.3, 23.8], [1.7, 6.6], "right"),
-        fixture("d3-wardrobe-b", "wardrobe", [11.3, 23.8], [6.9, 1.6], "front"),
         fixture("mb-shower", "shower", [39.5, 79.8], [7.5, 4], "rear"),
         fixture("mb-wc", "wc", [39.6, 75.2], [2, 1.8], "left"),
         fixture("mb-basin", "basin", [45, 75.5], [1.8, 2.5], "right"),
@@ -541,7 +542,11 @@ export default defineDesign({
         fixture("mb-wardrobe-b", "wardrobe", [39.6, 65], [6.4, 1.7], "front"),
       ],
       stairs: [
-        { id: "roof-stair", type: "l-shaped", x: 0.4, y: 46.1, w: 10, d: 8.3, up: "front", firstFlight: "right", flight: 2.2, to: "roof", outdoor: true },
+        // One and a half turns: it starts facing the terrace and tops out along the front wall, on a landing to the gap in the parapet
+        {
+          id: "roof-stair", type: "spiral", x: 1.6, y: 46.2, w: 6, d: 6, up: "rear", sweep: 540, to: "roof", outdoor: true,
+          landing: { x: 4.6, y: 46.2, w: 5.8, d: 2.1 },
+        },
       ],
     },
     {

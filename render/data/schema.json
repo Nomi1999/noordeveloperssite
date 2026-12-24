@@ -836,6 +836,34 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "landing": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "y": {
+                      "type": "number"
+                    },
+                    "w": {
+                      "type": "number"
+                    },
+                    "d": {
+                      "type": "number"
+                    },
+                    "top": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y",
+                    "w",
+                    "d",
+                    "top"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [

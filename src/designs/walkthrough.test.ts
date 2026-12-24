@@ -61,10 +61,10 @@ describe("the 1 Kanal walkthrough", () => {
     expect(walkthroughProblems(kanal, parseWalkthrough(source))).toEqual([]);
   });
 
-  it("has 113 views and leaves out only the two rooms with no way in", () => {
+  it("has 116 views and leaves out only the washroom, which has no way in", () => {
     const wt = parseWalkthrough(source);
-    expect(wt.viewpoints).toHaveLength(113);
-    expect(wt.excluded.map((x) => `${x.level}/${x.room}`).sort()).toEqual(["first/terrace-left", "ground/washroom"]);
+    expect(wt.viewpoints).toHaveLength(116);
+    expect(wt.excluded.map((x) => `${x.level}/${x.room}`).sort()).toEqual(["ground/washroom"]);
     for (const level of kanal.levels.filter((l) => ["ground", "first"].includes(l.id))) {
       for (const room of level.rooms) {
         const seen = wt.viewpoints.some((v) => v.level === level.id && v.room === room.id);

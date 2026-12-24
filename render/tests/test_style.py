@@ -245,7 +245,7 @@ class KitchenAndBath2(unittest.TestCase):
                 self.assertTrue(b <= 46.85 + 1e-3 or a >= 53.9 - 1e-3, f"solid piece {a:.2f}-{b:.2f} left in the slider")
 
     def test_fixtures(self):
-        self.assertEqual(sorted(self.edits["added"]), ["k-return", "k-tall"])
+        self.assertEqual(sorted(self.edits["added"]), ["k-nook", "k-return", "k-tall"])
         self.assertEqual(self.edits["removed"], [])
         fx = {f["id"]: f for f in self.ground["fixtures"]}
         tall = fx["k-tall"]
@@ -261,7 +261,7 @@ class KitchenAndBath2(unittest.TestCase):
         fixups.outside_room_doors(d, config("1-kanal")["roomDoors"]["outside"])
         plain = [o["id"] for lv in d["levels"] for o in lv["openings"] if o["type"] in ("door", "double-door")
                  and next(w["kind"] for w in lv["walls"] if w["wall"] == o["wall"]) == "exterior" and not o.get("roomDoor")]
-        self.assertEqual(plain, ["main-door"])
+        self.assertEqual(plain, ["main-door", "dress-terrace-door"])  # the second is glass (round 4)
 
     def test_plan_data_unchanged(self):
         with open(os.path.join(os.path.dirname(HERE), "data", "1-kanal.json"), encoding="utf-8") as f:

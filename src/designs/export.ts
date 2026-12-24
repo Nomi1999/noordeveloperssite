@@ -121,6 +121,8 @@ const ExportLevel = z.strictObject({
       steps: z.array(z.strictObject(box)),
       /** Spiral only: wedge-shaped treads in climbing order, each from the stair's bottom */
       treadPolygons: z.array(z.strictObject({ outline: Polygon, bottom: Num, top: Num })).optional(),
+      /** Spiral only: the landing from its last tread to the edge of the floor it climbs to; `top` is that floor */
+      landing: z.strictObject({ x: Num, y: Num, w: Num, d: Num, top: Num }).optional(),
     }),
   ),
   /** Columns from this floor to the underside of the slab above */
@@ -295,6 +297,7 @@ export function buildExport(design: Design, facts: DesignFacts): ExportDesign {
           tread: layout.tread,
           steps: layout.steps.map(({ rect: [x, y, w, d], top }) => ({ x, y, w, d, bottom: base, top: base + top })),
           ...(layout.wedges ? { treadPolygons: layout.wedges.map((w) => ({ outline: w.outline, bottom: base, top: base + w.top })) } : {}),
+          ...(st.landing ? { landing: { x: st.landing.x, y: st.landing.y, w: st.landing.w, d: st.landing.d, top: to.elevation } } : {}),
         };
       }),
       columns: levelColumns(design, li).map((c) => ({

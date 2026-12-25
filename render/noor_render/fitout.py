@@ -356,3 +356,13 @@ def along_outline(poly, step, skip_back=False):
             d += step
         carry = d - seg
     return out
+
+
+def clear_of(pt, boxes, gap=0.35):
+    """`pt` moved straight out of any box (x, y, w, d) it stands in or within `gap` of, the shortest way."""
+    x, y = pt
+    for bx, by, w, d in boxes:
+        x0, x1, y0, y1 = bx - gap, bx + w + gap, by - gap, by + d + gap
+        if x0 < x < x1 and y0 < y < y1:
+            _, x, y = min((x - x0, x0, y), (x1 - x, x1, y), (y - y0, x, y0), (y1 - y, x, y1))
+    return x, y

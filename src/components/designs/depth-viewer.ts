@@ -61,7 +61,7 @@ precision highp sampler2D;
 uniform sampler2D uDepth;
 uniform mat4 uViewProj;
 uniform vec3 uOffset;
-out vec2 vUV;
+out vec3 vRay;
 out float vEdge;
 
 float metres(ivec2 t) {
@@ -81,11 +81,12 @@ void main() {
   float jump = max(max(abs(metres(t + ivec2(1, 0)) - d), abs(metres(t - ivec2(1, 0)) - d)),
                    max(abs(metres(t + ivec2(0, 1)) - d), abs(metres(t - ivec2(0, 1)) - d)));
   vEdge = jump / max(d, 0.4);
-  vUV = vec2((float(ix) + 0.5) / ${GRID_W}.0, (float(iy) + 0.5) / ${GRID_H}.0);
-  float lon = (vUV.x - 0.5) * 6.28318530718;
-  float lat = (0.5 - vUV.y) * 3.14159265359;
+  vec2 uv = vec2((float(ix) + 0.5) / ${GRID_W}.0, (float(iy) + 0.5) / ${GRID_H}.0);
+  float lon = (uv.x - 0.5) * 6.28318530718;
+  float lat = (0.5 - uv.y) * 3.14159265359;
   vec3 dir = vec3(sin(lon) * cos(lat), cos(lon) * cos(lat), sin(lat));
-  gl_Position = uViewProj * vec4(uOffset + dir * d, 1.0);
+  vRay = dir * d;
+  gl_Position = uViewProj * vec4(uOffset + vRay, 1.0);
 }`;
 
 const FRAG = `#version 300 es
@@ -93,13 +94,20 @@ precision highp float;
 uniform sampler2D uColor;
 uniform float uAlpha;
 uniform float uStretch;
-in vec2 vUV;
+in vec3 vRay;
 in float vEdge;
 out vec4 outColor;
 void main() {
   // seen from where it was taken a shell is the panorama itself, so nothing is faded until the camera has moved
   float edge = smoothstep(0.07, 0.22, vEdge * uStretch);
-  outColor = vec4(texture(uColor, vUV).rgb, uAlpha * (1.0 - edge));
+  // the colour is looked up along the ray from where the panorama was taken, not blended between the grid's corners: a
+  // triangle stretched across an edge in depth would bend thin things there (a handrail, a ring of a chandelier)
+  vec2 uv = vec2(atan(vRay.x, vRay.y) / 6.28318530718 + 0.5, 0.5 - atan(vRay.z, length(vRay.xy)) / 3.14159265359);
+  // the longitude jumps by a whole turn behind the viewer: take that out of the gradients, or the seam shows as a line
+  vec2 gx = dFdx(uv), gy = dFdy(uv);
+  gx.x -= round(gx.x);
+  gy.x -= round(gy.x);
+  outColor = vec4(textureGrad(uColor, uv, gx, gy).rgb, uAlpha * (1.0 - edge));
 }`;
 
 type Vec3 = [number, number, number];

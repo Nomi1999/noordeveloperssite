@@ -22,6 +22,11 @@ GLOBAL = {
     "mergeWallPieces": False,  # paint overlapping wall pieces once (they render black in Cycles when doubled)
     "outdoorStairs": {},  # stair id -> {"tread", "side"}: built in exterior materials; a spiral with "steel": timber treads in steel
     "pendant": None,  # {"length", "height"}: a linear pendant in a double-height void; with "model" and "diameter", a chandelier
+    "ceilingStrips": True,  # False: no light slots, lit ceiling edges or feature-wall slots anywhere, and every spot lights its room
+    "openSeams": True,  # False: no dark line across a ceiling where two rooms meet with no wall, nor on a wall over a stairwell
+    "spotTrim": None,  # the width (m) of a white trim ring round every spotlight
+    "stairPendant": None,  # {"stair": "<level>/<id>", "at", "low", ...}: lit rings tapering down over a stair (ring_chandelier.py)
+    "reflections": None,  # {"lift", "specular", "coat", "glass"}: softer polished finishes and panes (interior.soften)
     "voidCeiling": None,  # the void ceiling's slot spec
     "clearColumns": False,  # trim a window the export runs into a column to the column's face (fixups.py)
     "chimney": None,  # a freestanding fluted stone chimney in a double-height room, off unless named
@@ -51,11 +56,12 @@ ROOM_OFF = ("uppers", "consoles", "waterfall", "splashback", "backlitMirror", "f
             "wallTileZones", "tiledBlocks", "showerFurring", "tileInnerWalls", "clearCladding",
             "clearOverSinks",
             "hoodStyle", "sinkStyle", "vanityDesign",
-            "joinery", "upperStyle", "tallStyle", "splashCorner", "upperSplit", "wardrobeDesign")
+            "joinery", "upperStyle", "tallStyle", "splashCorner", "upperSplit", "wardrobeDesign",
+            "cabinetLights", "spotPower", "fillPower")
 NEW_CEILINGS = ("slots",)
 NEW_FEATURES = ("travertine", "fluted-tight", "oak-panel", "paper")
 PALETTE_OFF = ("metal", "door", "slat", "upper", "vanity", "wardrobe", "stairTread", "woods", "stones", "papers", "paints")
-LIGHTS_OFF = ("color", "coveColor", "edge", "slot", "wash", "pendant", "chandelier")
+LIGHTS_OFF = ("color", "coveColor", "edge", "slot", "wash", "pendant", "chandelier", "spotArea", "fill")
 
 
 def choice(cfg, spec, key):

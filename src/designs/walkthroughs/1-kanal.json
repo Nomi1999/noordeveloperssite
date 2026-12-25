@@ -301,7 +301,7 @@
         35.5
       ],
       "facing": 180,
-      "description": "The dining room off the hall, with a travertine wall and slot lighting over the table's place.",
+      "description": "The dining room off the hall, with a travertine wall and spotlights over the table's place.",
       "links": []
     },
     {
@@ -349,7 +349,7 @@
         46.0
       ],
       "facing": 155,
-      "description": "Entering the kitchen from the dining room, looking toward the long dark marble counter with the sink and the window on the left side of the house.",
+      "description": "Entering the kitchen from the dining room, looking toward the long white marble counter with the sink and the window on the left side of the house.",
       "links": []
     },
     {
@@ -361,7 +361,7 @@
         47.6
       ],
       "facing": 180,
-      "description": "The kitchen: glass wall units in dark metal frames with lit shelves, flat taupe fronts below, a near-black marble counter with gold veins, an undermount steel sink, a steel chimney hood over a five-burner gas hob, and a floor-to-ceiling bank of the same framed glass with a larder, a built-in oven and microwave, and a white four-door fridge.",
+      "description": "The kitchen: glass wall units in dark metal frames, flat taupe fronts below, a white marble counter with soft grey veins, an undermount steel sink, a steel chimney hood over a five-burner gas hob, and a floor-to-ceiling bank of the same framed glass with a larder, a built-in oven and microwave, and a white four-door fridge.",
       "links": []
     },
     {
@@ -409,7 +409,7 @@
         57.0
       ],
       "facing": 180,
-      "description": "The back kitchen for everyday cooking: a window beside the side door, a dark gold-veined marble counter over flat taupe fronts, lit glass wall units in dark metal frames either side of a steel chimney hood over the five-burner gas hob, and an undermount steel sink with no unit above it.",
+      "description": "The back kitchen for everyday cooking: a window beside the side door, a white marble counter with soft grey veins over flat taupe fronts, glass wall units in dark metal frames either side of a steel chimney hood over the five-burner gas hob, and an undermount steel sink with no unit above it.",
       "links": []
     },
     {
@@ -554,7 +554,7 @@
         77.8
       ],
       "facing": 90,
-      "description": "Bedroom 1, with plain painted walls, a walnut-toned wood floor and slot lighting in the ceiling.",
+      "description": "Bedroom 1, with plain painted walls, a walnut-toned wood floor and spotlights in the ceiling.",
       "links": []
     },
     {
@@ -676,7 +676,7 @@
         74.6
       ],
       "facing": 90,
-      "description": "Bedroom 2, with plain painted walls and wide floorboards in a walnut tone.",
+      "description": "Bedroom 2, with plain painted walls, a wide rear window and wide floorboards in a walnut tone.",
       "links": []
     },
     {
@@ -712,7 +712,7 @@
         27.8
       ],
       "facing": 270,
-      "description": "The drawing room: a travertine feature wall, linear light slots in a floating ceiling, and a floor of pale veined slabs.",
+      "description": "The drawing room: a travertine feature wall, round spotlights in a floating ceiling, and a floor of pale veined slabs.",
       "links": []
     },
     {
@@ -739,7 +739,7 @@
       ],
       "rise": 6.86,
       "facing": 135,
-      "description": "The half landing of the dog-leg stair, where the first flight arrives from the west; the second flight leaves the same edge a few feet along and climbs back west toward the first floor.",
+      "description": "The half landing of the dog-leg stair, where the first flight arrives from the west; the second flight leaves the same edge a few feet along and climbs back west toward the first floor. A chandelier of nine lit gold rings hangs over the first flight.",
       "links": [
         {
           "to": "stair-foot",
@@ -850,7 +850,7 @@
         39.8
       ],
       "facing": 270,
-      "description": "At the top of the stair, looking down the short passage straight to the study door, with the stair's glass railing on one side and the double-height hall open on the other.",
+      "description": "At the top of the stair, looking down the short passage straight to the study door, with the ring chandelier and the stair's glass railing on one side and the double-height hall open on the other.",
       "links": []
     },
     {
@@ -1028,7 +1028,7 @@
       "label": "Dressing room 3, by the terrace door",
       "level": "first",
       "at": [
-        12.6,
+        13.05,
         25.2
       ],
       "facing": 270,
@@ -1046,7 +1046,7 @@
       "label": "Porch terrace, doorway",
       "level": "first",
       "at": [
-        12.6,
+        13.05,
         20.4
       ],
       "facing": 270,
@@ -1298,7 +1298,7 @@
         50.2
       ],
       "facing": 270,
-      "description": "The kitchenette open to the family lounge, with framed smoked-oak wall units and a four-burner gas hob.",
+      "description": "The kitchenette open to the family lounge, with the same glass wall units, flat taupe fronts and white marble as the kitchen, and a four-burner gas hob.",
       "links": []
     },
     {
@@ -1419,7 +1419,7 @@
         74.6
       ],
       "facing": 90,
-      "description": "The master bedroom, with plain painted walls, slot lighting and a pale grey stone floor.",
+      "description": "The master bedroom, with plain painted walls, a wide rear window, spotlights and a pale grey stone floor.",
       "links": []
     },
     {

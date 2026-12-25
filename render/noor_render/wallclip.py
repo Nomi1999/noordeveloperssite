@@ -88,6 +88,31 @@ def dead_runs(length, spans, ceil_z, point_at, holes, step=0.05):
     return union(dead)
 
 
+def hole_runs(length, point_at, holes, step=0.05):
+    """The stretches of an edge that run over a hole in the floor (or under one in the ceiling)."""
+    return dead_runs(length, [], 0.0, point_at, holes, step)
+
+
+def open_runs(length, spans, ceil_z, holes=(), least=0.01):
+    """The stretches of an edge where no wall reaches the ceiling, so the ceiling runs on into the next room's, leaving
+    out the stretches `holes` where there is no ceiling."""
+    return subtract(0.0, length, union([*full_height_runs(spans, ceil_z), *holes]), least)
+
+
+def join_corners(runs, length, before, after, gap):
+    """Fit an edge's open runs to its corners, for a dark line `gap` wide round the ceiling. `before` and `after` say what
+    meets the edge at its start and end: (open: the next edge has no wall there either, reflex: the corner points into the
+    room). A run stops `gap` short of a wall, whose own line passes there, and reaches `gap` past an open reflex corner."""
+    shift = lambda corner: -gap if corner == (True, True) else gap if corner == (False, False) else 0.0
+    out = []
+    for s0, s1 in runs:
+        s0 = s0 + shift(before) if s0 < 1e-6 else s0
+        s1 = s1 - shift(after) if s1 > length - 1e-6 else s1
+        if s1 > s0:
+            out.append((s0, s1))
+    return out
+
+
 def subtract(a, b, dead, least=0.0):
     """The parts of the interval a..b outside the `dead` intervals."""
     out, t = [], a

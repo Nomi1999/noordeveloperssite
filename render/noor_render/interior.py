@@ -130,6 +130,23 @@ def cylinders(name, items, mat, col):
     return obj
 
 
+def annuli(name, items, mat, col, segments=48):
+    """Flat rings (centre x, y, inner radius, outer radius, z0, z1) as one object, smooth round their sides."""
+    verts, faces = [], []
+    for cx, cy, r0, r1, z0, z1 in items:
+        k = len(verts)
+        for i in range(segments):
+            c, d = math.cos(2 * math.pi * i / segments), math.sin(2 * math.pi * i / segments)
+            verts += [(cx + r * c, cy + r * d, z) for r, z in ((r1, z0), (r1, z1), (r0, z1), (r0, z0))]
+        for i in range(segments):
+            a, b = k + 4 * i, k + 4 * ((i + 1) % segments)
+            faces += [(a + j, b + j, b + (j + 1) % 4, a + (j + 1) % 4) for j in range(4)]
+    obj = mesh_object(name, verts, faces, mat, col, role="interior")
+    for f in obj.data.polygons:
+        f.use_smooth = abs(f.normal.z) < 0.5
+    return obj
+
+
 def apply_modifiers(obj):
     """Bake an object's modifiers into its mesh."""
     dg = bpy.context.evaluated_depsgraph_get()
@@ -841,6 +858,13 @@ class Palette:
         return self._cabinet_led
 
     @property
+    def spot_trim(self):
+        """The white trim round a spotlight (spotTrim), made on first use only."""
+        if not hasattr(self, "_spot_trim"):
+            self._spot_trim = plain("spot-trim", [0.8, 0.79, 0.77], 0.5, spec=0.3)
+        return self._spot_trim
+
+    @property
     def satin(self):
         """Satin steel for the room doors' levers (roomDoors), made on first use only."""
         if not hasattr(self, "_satin"):
@@ -1104,14 +1128,18 @@ class Interior:
     def walls(self, room, col):
         panels, skirts = [], []
         shadow_gap = self.opt(room, "skirting") == "shadow-gap"
+        # `openSeams: false`: no skirting where the floor is open, or it runs on as a line across the stairwell's wall
+        wells = [[tuple(p) for p in h] for h in room.floor_holes()] if not self.cfg.get("openSeams", True) else []
         for e in room.edges:
+            over = wallclip.hole_runs(e.length, lambda s, e=e: tuple(e.A + e.u * s + e.n * 0.04), wells) if wells else []
             for s0, s1, z0, z1, w in self._unique_runs(e, room.floor_z, room.ceil_z):
                 panels.append(fbox(e.A, e.u, e.n, s0, s1, -0.003, 0.004, z0, z1))
                 if w["bottom"] <= room.floor_z + 0.01:
-                    if shadow_gap:  # a flush dark reveal at the foot of the wall instead of a board
-                        skirts.append(fbox(e.A, e.u, e.n, s0, s1, -0.003, 0.0045, room.floor_z + FLOOR_T, room.floor_z + FLOOR_T + 0.014))
-                    else:
-                        skirts.append(fbox(e.A, e.u, e.n, s0, s1, 0.0, 0.016, room.floor_z + FLOOR_T, room.floor_z + SKIRT_H + FLOOR_T))
+                    for k0, k1 in wallclip.subtract(s0, s1, over) if over else [(s0, s1)]:
+                        if shadow_gap:  # a flush dark reveal at the foot of the wall instead of a board
+                            skirts.append(fbox(e.A, e.u, e.n, k0, k1, -0.003, 0.0045, room.floor_z + FLOOR_T, room.floor_z + FLOOR_T + 0.014))
+                        else:
+                            skirts.append(fbox(e.A, e.u, e.n, k0, k1, 0.0, 0.016, room.floor_z + FLOOR_T, room.floor_z + SKIRT_H + FLOOR_T))
         pal = self.palette
         tile_h = room.spec.get("wallTile")
         if tile_h == "full":  # slabs floor to ceiling
@@ -1771,6 +1799,14 @@ class Interior:
         dead = self.dead_cutters(room)
         if dead:  # no shadow-gap line where the wall stops short of the ceiling or the ceiling is open
             cut(gap, dead, z - 0.1, z + 0.1)
+        if not self.cfg.get("openSeams", True):
+            over = [[tuple(p) for p in h] for h in holes]
+            sides = []
+            for e in room.edges:
+                at = lambda s, e=e: tuple(e.A + e.u * s + e.n * 0.01)
+                runs = wallclip.open_runs(e.length, room.wall_spans(e), z, wallclip.hole_runs(e.length, at, over))
+                sides.append((e.A, e.u, e.n, e.face, e.length, runs))
+            self.close_seams(room.id, sides, z, gap, col)
         if mode == "slots":
             self.slots(room, poly, z, holes, col)
             self.downlights(room, offset_polygon(poly, -0.45), col)
@@ -1793,13 +1829,33 @@ class Interior:
             inset = led_out
         self.downlights(room, inset, col)
 
+    def close_seams(self, name, sides, z, gap, col):
+        """`openSeams: false`: along the sides (start, along, inward, face offset, length, runs) with no wall, take the dark line
+        out of the ceiling's edge and carry the ceiling on over it, so two rooms open to each other share one plain ceiling."""
+        cutters, fill = [], []
+        turn = lambda u, v: u.x * v.y - u.y * v.x < -1e-6  # the outline is counter-clockwise: a right turn points into the room
+        for i, (a, u, n, face, length, runs) in enumerate(sides):
+            low = z - 0.0044 - 0.0001 * i  # sides that meet at a corner never lie in one plane
+            prev, nxt = sides[i - 1], sides[(i + 1) % len(sides)]
+            before = (any(s1 > prev[4] - 1e-6 for _, s1 in prev[5]), turn(prev[1], u))
+            after = (any(s0 < 1e-6 for s0, _ in nxt[5]), turn(u, nxt[1]))
+            for s0, s1 in wallclip.join_corners(runs, length, before, after, 0.02):
+                p, q = a + u * s0, a + u * s1
+                cutters.append([tuple(p - n * 0.03), tuple(q - n * 0.03), tuple(q + n * 0.03), tuple(p + n * 0.03)])
+                fill.append(fbox(a, u, n, s0, s1, -face, 0.023, low, z + 0.019))
+        if fill:
+            cut(gap, cutters, z - 0.1, z + 0.1)
+            solid(f"ceiling-join-{name}", fill, self.palette.ceiling, col, bevel=0.0, role="interior")
+
     def dead_cutters(self, room, depth=0.08):
         """Plan rectangles to cut out of a ceiling-edge strip (none for a stand-in room such as a void's ceiling)."""
         return room.ceiling_line_cutters(depth) if hasattr(room, "ceiling_line_cutters") else []
 
     def slots(self, room, poly, z, holes, col):
         """A floating ceiling: a lit groove just inside the shadow gap all round, washing the walls, and trimless linear
-        light slots across the room along its long side."""
+        light slots across the room along its long side. `ceilingStrips: false` leaves both out: spotlights only."""
+        if not self.cfg.get("ceilingStrips", True):
+            return
         pal, spec = self.palette, room.spec
         if spec.get("edgeGlow", True):
             out = offset_polygon(poly, -0.03)
@@ -1859,17 +1915,26 @@ class Interior:
         beams = [(v2(b["from"]), v2(b["to"])) for b in geometry.beams(room.level, room.above)] if room.above and not room.low else []
         holes = room.ceiling_holes()
         ring = [Vector(p) for p in inset]
+        hung = self.cfg.get("stairPendant")
+        # spotlight ceilings: a spot stands clear of any cupboard that reaches the ceiling
+        tall = [] if self.cfg.get("ceilingStrips", True) or not room.level else [
+            (f["x"], f["y"], f["w"], f["d"]) for f in room.level["fixtures"] if f["type"] in ("wardrobe", "tall-units")]
+        self.fill_lights(room, ring, holes)
         spots = []
         nx = max(1, round((x1 - x0) / spacing))
         ny = max(1, round((y1 - y0) / spacing))
         for i in range(nx):
             for j in range(ny):
                 pt = Vector((x0 + (i + 0.5) * (x1 - x0) / nx, y0 + (j + 0.5) * (y1 - y0) / ny))
+                if tall:
+                    pt = Vector(fitout.clear_of(tuple(pt), tall))
                 if not inside(pt, ring):
                     continue
                 if any(point_in_polygon((pt.x, pt.y), h) for h in holes):
                     continue
                 if any(seg_dist(pt, a, b) < 0.35 for a, b in beams):
+                    continue
+                if hung and (pt - v2(hung["at"])).length < 0.4:  # clear of the stair chandelier's plate
                     continue
                 spots.append(pt)
         if not spots:
@@ -1885,7 +1950,10 @@ class Interior:
         me.materials.append(pal.downlight)
         ob = bpy.data.objects.new(f"downlights-{room.id}", me)
         col.objects.link(ob)
-        self.spot_lights(room, spots)
+        if self.cfg.get("spotTrim"):  # a slim white ring standing a little proud of each lens
+            annuli(f"downlight-trims-{room.id}", [(pt.x, pt.y, r, r + self.cfg["spotTrim"], room.ceil_z - 0.014, room.ceil_z - 0.002)
+                                                  for pt in spots], self.palette.spot_trim, col)
+        self.spot_lights(room, spots, (x1 - x0) / nx * (y1 - y0) / ny)
 
     # ---- lights (kept as plain data until the scene asks for them: engines want different shadow settings)
     def cove_lights(self, room, ring, kind="cove"):
@@ -1908,12 +1976,35 @@ class Interior:
                 self.lights.append({"kind": kind, "room": room.id, "at": (mid.x, mid.y, room.ceil_z - 0.01),
                                     "length": (b2 - a2).length, "angle": math.atan2((b - a).y, (b - a).x)})
 
-    def spot_lights(self, room, spots):
+    def fill_lights(self, room, ring, holes):
+        """`lights.fill` (off by default): {"down", "up"} in watts to each square metre: soft panels under the ceiling and
+        lower down facing up, neither seen nor reflected, standing in for the light a real room's walls pass about."""
+        fill = self.cfg["lights"].get("fill")
+        if not fill:
+            return
+        x0, x1, y0, y1 = room.bounds
+        nx, ny = max(1, round((x1 - x0) / 2.6)), max(1, round((y1 - y0) / 2.6))
+        w, d = (x1 - x0) / nx, (y1 - y0) / ny
+        drop = min(1.9, (room.ceil_z - room.floor_z) * 0.6) if hasattr(room, "floor_z") else 1.9
+        for i in range(nx):
+            for j in range(ny):
+                c = Vector((x0 + (i + 0.5) * w, y0 + (j + 0.5) * d))
+                if not inside(c, ring) or any(point_in_polygon((c.x, c.y), h) for h in holes):
+                    continue
+                size = 0.8  # smaller where the cell runs out of the room or over a hole
+                corners = [c + Vector((a * w * 0.4, b * d * 0.4)) for a in (-1, 1) for b in (-1, 1)]
+                if not all(inside(p, ring) for p in corners) or any(point_in_polygon((p.x, p.y), h) for h in holes for p in corners):
+                    size = 0.35
+                for way, z in (("down", room.ceil_z - 0.03), ("up", room.ceil_z - drop)):
+                    self.lights.append({"kind": "fill", "room": room.id, "at": (c.x, c.y, z), "size": (w * size, d * size), "way": way,
+                                        "energy": fill[way] * w * d * room.spec.get("fillPower", 1.0), "hidden": True})
+
+    def spot_lights(self, room, spots, cell):
         # a handful per room is enough: the discs themselves carry the look
-        step = max(1, len(spots) // 4)
+        step = max(1, len(spots) // 4) if self.cfg.get("ceilingStrips", True) else 1  # with no strips, every one lights the room
         for pt in spots[::step]:
             self.lights.append({"kind": "spot", "room": room.id, "at": (pt.x, pt.y, room.ceil_z - 0.02), "n": len(spots[::step]),
-                                "radius": room.spec.get("spotRadius", 0.05)})
+                                "radius": room.spec.get("spotRadius", 0.05), "power": room.spec.get("spotPower", 1.0), "cell": cell})
 
     def make_lights(self, shadows):
         cfg = self.cfg["lights"]
@@ -1934,6 +2025,12 @@ class Interior:
                 d.energy = cfg.get(l["kind"], 10) * l["length"]
                 d.color = warm
                 rot = (0, 0, l["angle"])
+            elif l["kind"] == "fill":
+                d = bpy.data.lights.new(f"fill-{l['room']}-{i}", "AREA")
+                d.shape, (d.size, d.size_y) = "RECTANGLE", l["size"]
+                d.energy = l["energy"]
+                d.color = warm
+                rot = (math.pi if l["way"] == "up" else 0, 0, 0)
             elif l["kind"] == "chandelier" and l.get("cone"):
                 # a wave chandelier's downlight in its canopy, shining down through the crystals
                 d = bpy.data.lights.new(f"chandelier-{l['room']}-{i}", "SPOT")
@@ -1945,7 +2042,7 @@ class Interior:
                 # a soft warm source inside the drum: the crystals pass it to the room and catch it as sparkle
                 d = bpy.data.lights.new(f"chandelier-{l['room']}-{i}", "POINT")
                 d.shadow_soft_size = l["radius"]
-                d.energy = cfg.get("chandelier", 120)
+                d.energy = l.get("energy", cfg.get("chandelier", 120))
                 d.color = warm
                 rot = (0, 0, 0)
             elif l["kind"] == "stair":
@@ -1957,7 +2054,8 @@ class Interior:
             else:
                 d = bpy.data.lights.new(f"spot-{l['room']}-{i}", "SPOT")
                 d.spot_size, d.spot_blend, d.shadow_soft_size = math.radians(100), 0.8, l.get("radius", 0.05)
-                d.energy = cfg["spot"]
+                # `spotArea`: watts to each square metre of ceiling, shared by its spots, so every room is lit alike
+                d.energy = (cfg["spotArea"] * l["cell"] if "spotArea" in cfg else cfg["spot"]) * l.get("power", 1.0)
                 d.color = warm
                 rot = (0, 0, 0)
             d.use_shadow = shadows
@@ -2334,7 +2432,7 @@ class Interior:
                          ("shelf", lambda: materials.get("glass-cabinet")), ("cabled", lambda: pal.cabinet_led),
                          ("lacquer", lambda: pal.named(wd["lacquer"])), ("inlay", lambda: pal.named(wd["metal"])),
                          ("lining", lambda: pal.named(wd["lining"]))):
-            if parts[key]:
+            if parts[key] and not (key == "cabled" and room.spec.get("cabinetLights", True) is False):
                 solid(f"cupboard-{key}-{room.id}", parts[key], mat(), col,
                       bevel={"lacquer": 0.0015, "inlay": 0.0008, "gframe": 0.001}.get(key, 0.0), role="interior")
         for key, (boxes, rounds) in devices.items():
@@ -2898,10 +2996,12 @@ class Interior:
                                         else ((zb + 0.002, zt - 0.002, 0.16),)):
                         self._front(box, "upper", a0, a1, 0.33, t0, t1, True,
                                     {"kind": "v", "side": side, "zc": t0, "length": bar})
-                box("glow", s0 + 0.03, s1 - 0.03, 0.27, 0.3, zb - 0.005, zb)
+                unlit = spec.get("cabinetLights", True) is False
+                if not unlit:
+                    box("glow", s0 + 0.03, s1 - 0.03, 0.27, 0.3, zb - 0.005, zb)
                 at = origin + u * ((s0 + s1) / 2) + n * 0.28
                 self.lights.append({"kind": "wash", "room": room.id, "at": (at.x, at.y, zb - 0.02), "length": max(0.3, run - 0.1),
-                                    "angle": math.atan2(u.y, u.x)})
+                                    "angle": math.atan2(u.y, u.x), "hidden": unlit})
 
     def _corner_uppers(self, room, corner, origin, u, n, zb, zt, col):
         """`upperCorner` on a counter (fixtureEdits, off by default): {"at": [x, y] the corner of the two walls' faces, "along":
@@ -2924,6 +3024,9 @@ class Interior:
                 boxes.setdefault(part, []).append(fbox(at, n, u, *b))
         finish = {"unit": self.palette.named(room.spec["joinery"]["upper"]), "gframe": materials.get("metal-dark"),
                   "pane": materials.get("glass-cabinet"), "shelf": materials.get("glass-cabinet"), "cabled": self.palette.cabinet_led}
+        unlit = room.spec.get("cabinetLights", True) is False
+        if unlit:
+            del finish["cabled"]
         for part, mat in finish.items():
             bevel = 0.001 if part == "gframe" else 0.0
             solid(f"cupboard-corner-{part}-{room.id}", boxes[part], mat, col, bevel=bevel, role="interior")
@@ -2947,12 +3050,13 @@ class Interior:
         back = Vector((-d.y, d.x))
         if back.dot(u + n) > 0:
             back = -back
-        solid(f"cupboard-corner-glow-{room.id}", [fbox(p, d, back, 0.05, (q - p).length - 0.05, 0.03, 0.06, zb - 0.005, zb),
-                                                  fbox(at, n, u, w + 0.03, end - 0.03, 0.27, 0.3, zb - 0.005, zb)],
-              self.palette.led, col, role="interior")
+        if not unlit:
+            solid(f"cupboard-corner-glow-{room.id}", [fbox(p, d, back, 0.05, (q - p).length - 0.05, 0.03, 0.06, zb - 0.005, zb),
+                                                      fbox(at, n, u, w + 0.03, end - 0.03, 0.27, 0.3, zb - 0.005, zb)],
+                  self.palette.led, col, role="interior")
         for spot, length, turn in ((at + u * (a * 0.5) + n * (w * 0.5), 0.35, u), (at + n * ((w + end) / 2) + u * 0.26, end - w - 0.08, n)):
             self.lights.append({"kind": "wash", "room": room.id, "at": (spot.x, spot.y, zb - 0.02), "length": max(0.15, length),
-                                "angle": math.atan2(turn.y, turn.x)})
+                                "angle": math.atan2(turn.y, turn.x), "hidden": unlit})
         return (at - origin).dot(u) + a
 
     # ---- the stair: finished treads and painted risers and sides over the structural concrete
@@ -3101,6 +3205,10 @@ class Interior:
                 solid(f"stair-sides-{level['id']}-{st['id']}", o_paint, materials.get(out.get("side", "plaster-sand")), col, role="interior")
                 solid(f"stair-treads-{level['id']}-{st['id']}", o_treads, materials.get(out.get("tread", "paving-stone")), col,
                       bevel=0.003, role="interior")
+                continue
+            pd = self.cfg.get("stairPendant")
+            if pd and pd["stair"] == f"{level['id']}/{st['id']}":  # it lights the stair in place of the hidden panel
+                self._ring_chandelier(pd, dict(st, steps=steps), li, col)
                 continue
             cx, cy = st["x"] + st["w"] / 2, st["y"] + st["d"] / 2
             lz = level["slab"]["top"] + 2.3
@@ -3461,7 +3569,7 @@ class Interior:
                             meets = tuple(bool(joint) and joint[0] == i and abs(b - joint[1]) < 1e-6 for b in (b0, b1))
                             self._balustrade(p, u, n, b0 - ext(b0, 0.075, False), b1 + ext(b1, 0.075, True), zf, glass, metal, meets)
             if double:
-                self._void_ceiling(v, ring, offsets, top, col, level["slab"]["top"] + FLOOR_T)
+                self._void_ceiling(v, ring, offsets, top, col, level["slab"]["top"] + FLOOR_T, upper)
         if panels:
             solid(f"void-paint-{level['id']}", panels, pal.wall, col, role="interior")
         if reveals:
@@ -3524,7 +3632,7 @@ class Interior:
         if op["type"] == "window":
             stools.append(fbox(a, u, n, -0.01, W + 0.01, o_f, face + 0.04, z0 + SKIN - 0.002, z0 + SKIN + 0.03))
 
-    def _void_ceiling(self, v, ring, offsets, top, col, floor_z):
+    def _void_ceiling(self, v, ring, offsets, top, col, floor_z, upper):
         """The ceiling over a double-height void, floating like the rooms' own, with a lit edge and the hall pendant."""
         pal = self.palette
         lines = [(ring[i] + Vector((-(ring[(i + 1) % len(ring)] - ring[i]).normalized().y,
@@ -3533,13 +3641,22 @@ class Interior:
         poly = [tuple(line_hit(lines[i - 1][0], lines[i - 1][1], lines[i][0], lines[i][1])) for i in range(len(lines))]
         inner = offset_polygon(poly, -0.02)
         prism_object(f"ceiling-{v['id']}", inner, [], top - 0.004, top + 0.02, pal.ceiling, col, bevel=False, role="interior")
-        prism_object(f"ceiling-gap-{v['id']}", poly, [inner], top + 0.002, top + 0.02, pal.dark, col, bevel=False, role="interior")
+        gap = prism_object(f"ceiling-gap-{v['id']}", poly, [inner], top + 0.002, top + 0.02, pal.dark, col, bevel=False, role="interior")
+        if not self.cfg.get("openSeams", True):
+            sides = []
+            for i, a in enumerate(poly):
+                a, b = Vector(a), Vector(poly[(i + 1) % len(poly)])
+                u, length = lines[i][1], (b - a).length
+                spans = [(s0, s1, w["top"]) for s0, s1, w in self._along(a, u, length, upper["walls"])]
+                sides.append((a, u, Vector((-u.y, u.x)), offsets[i], length, wallclip.open_runs(length, spans, top)))
+            self.close_seams(v["id"], sides, top, gap, col)
         xs, ys = [q[0] for q in poly], [q[1] for q in poly]
         spec = dict(self.cfg.get("voidCeiling", {"edgeGlow": True, "slotSpacing": 0}))
         ns = SimpleNamespace(id=v["id"], spec=spec, bounds=(min(xs), max(xs), min(ys), max(ys)), ceil_z=top)
         self.slots(ns, poly, top, [], col)
         pd = self.cfg.get("pendant")
         if not pd:
+            self._void_spots(ns, poly, None, col)
             return
         # a long linear pendant on two fine cables, centred on the void and running along its longer side
         area = sum(poly[i][0] * poly[i - 1][1] - poly[i - 1][0] * poly[i][1] for i in range(len(poly))) / -2
@@ -3547,6 +3664,7 @@ class Interior:
         cy = sum((poly[i][1] + poly[i - 1][1]) * (poly[i - 1][0] * poly[i][1] - poly[i][0] * poly[i - 1][1]) for i in range(len(poly))) / (6 * area)
         if "at" in pd:
             cx, cy = pd["at"]
+        self._void_spots(ns, poly, (cx, cy, max(pd.get("length", 1.5), pd.get("diameter", 0.0)) / 2 + 0.3), col)
         along_x = (max(xs) - min(xs)) >= (max(ys) - min(ys))
         u = Vector((1, 0)) if along_x else Vector((0, 1))
         if pd.get("style") == "wave":
@@ -3569,6 +3687,65 @@ class Interior:
               role="interior")
         self.lights.append({"kind": "pendant", "room": v["id"], "at": (cx, cy, zp - 0.02), "length": L - 0.04,
                             "angle": math.atan2(u.y, u.x)})
+
+    def _void_spots(self, ns, poly, pendant, col):
+        """Spotlights in a double-height void's ceiling, when it has a `downlightSpacing`, clear of its pendant (x, y, reach)."""
+        if ns.spec.get("downlightSpacing", 0) <= 0:
+            return
+        x, y, c = pendant or (0.0, 0.0, 0.0)
+        ns.above, ns.low, ns.level = None, False, None
+        ns.ceiling_holes = lambda: [[(x - c, y - c), (x + c, y - c), (x + c, y + c), (x - c, y + c)]] if pendant else []
+        self.downlights(ns, offset_polygon(poly, -0.45), col)
+
+    def _ring_chandelier(self, pd, st, li, col):
+        """`stairPendant` (off by default): {"stair", "at": [x, y] m, "low": the lowest ring's foot above the stair's foot (m),
+        "count", "diameter", "smallest", "gap", "glow", "power"}: lit gold rings tapering down on fine wires over a stair
+        (ring_chandelier.py), from a plate on the ceiling of the room above."""
+        from . import ring_chandelier as rc
+        at = v2(pd["at"])
+        above = [r for (lid, _), r in self.rooms.items() if lid == self.design["levels"][li + 1]["id"] and r.contains(at)]
+        if not above:
+            raise InteriorError("stairPendant: no room above the stair at that point to hang it from")
+        top = above[0].ceil_z
+        under = top - 0.045
+        rings, wires = rc.layout(st["bottom"] + pd["low"], under, pd.get("count", 9), pd.get("diameter", 0.85),
+                                 pd.get("smallest", 0.17), pd.get("gap", 0.235))
+        room = rc.headroom(rings, pd["at"], st["steps"])
+        if room < 2.1:
+            raise InteriorError(f"stairPendant: only {room:.2f} m between a ring and the step under it")
+        if rings[0][0] > under - 0.5:
+            raise InteriorError("stairPendant: its top ring is too close to the ceiling")
+        gold = plain("ring-gold", (0.72, 0.5, 0.24), 0.28, spec=0.8, metal=1.0)
+        glow = plain("ring-glow", (0.9, 0.88, 0.84), 0.5, emission=(tuple(pd.get("color", (1.0, 0.93, 0.84))), pd.get("glow", 9.0)))
+        x, y = at
+        body, lit = [], []
+        for z, r in rings:
+            # gold on top and inside, the glow on the outer face and underneath, so it is lit from every side below
+            body += [(x, y, r - rc.DEPTH, r, z + rc.HEIGHT - rc.LIP, z + rc.HEIGHT),
+                     (x, y, r - rc.DEPTH, r - rc.DEPTH + rc.LIP, z, z + rc.HEIGHT - rc.LIP)]
+            lit.append((x, y, r - rc.DEPTH + rc.LIP, r - 0.001, z + 0.001, z + rc.HEIGHT - rc.LIP))
+        up = Vector((0, 0, 1))
+        made = [annuli(f"stair-chandelier-rings-{st['id']}", body, gold, col, segments=128),
+                annuli(f"stair-chandelier-glow-{st['id']}", lit, glow, col, segments=128),
+                cylinders(f"stair-chandelier-plate-{st['id']}", [(Vector((x, y, under)), up, 0.19, 0.042)], gold, col)]
+        bm = bmesh.new()
+        for a, b in wires:
+            a, b = Vector((x + a[0], y + a[1], a[2])), Vector((x + b[0], y + b[1], b[2]))
+            turn = up.rotation_difference((b - a).normalized()).to_matrix().to_4x4()
+            bmesh.ops.create_cone(bm, cap_ends=False, segments=5, radius1=0.0006, radius2=0.0006, depth=(b - a).length,
+                                  matrix=Matrix.Translation((a + b) / 2) @ turn)
+        me = bpy.data.meshes.new(f"stair-chandelier-wires-{st['id']}")
+        bm.to_mesh(me)
+        bm.free()
+        me.materials.append(gold)
+        obj = bpy.data.objects.new(me.name, me)
+        obj["role"] = "interior"
+        col.objects.link(obj)
+        for o in made[:2] + [obj]:
+            o.visible_shadow = False  # the lamps below stand inside the rings: no bars of shadow across the walls
+        for k in (1, len(rings) // 2, len(rings) - 2):
+            self.lights.append({"kind": "chandelier", "room": f"stair-{st['id']}", "at": (x, y, rings[k][0]), "radius": 0.12,
+                                "energy": pd.get("power", 90) / 3, "hidden": True})
 
     def _chandelier(self, pd, vid, cx, cy, floor_z, top, col):
         """A modelled chandelier in place of the linear bar, when the pendant names a `model` (off by default). The model
@@ -3831,7 +4008,7 @@ class Interior:
                 backer.append(fbox(e.A, e.u, e.n, lo, hi, 0.0, 0.014, z0, z1))
                 if line:  # the strip glows on its own; the slot above does the lighting
                     glow.append(fbox(e.A, e.u, e.n, lo, hi, 0.0, 0.016, zl - 0.006, zl + 0.006))
-            if spec.get("featureWash", True) and z1 >= zcap - wallclip.TOL:
+            if spec.get("featureWash", True) and self.cfg.get("ceilingStrips", True) and z1 >= zcap - wallclip.TOL:
                 # a slot in the ceiling just off the wall grazes light down its face (not over a stair: no ceiling there)
                 for w0, w1 in wallclip.subtract(lo + 0.05, hi - 0.05, [(a, b) for a, b, _ in climbing], 0.3):
                     glow.append(fbox(e.A, e.u, e.n, w0, w1, 0.09, 0.12, room.ceil_z - 0.005, room.ceil_z - 0.003))
@@ -4006,8 +4183,45 @@ def facade_finish(cfg, palette):
     return done
 
 
+SOFT = ("floor-", "walltile-", "stone-", "stair-tread", "veneer-", "paint-lacquer", "paint-taupe", "paint-trim", "counter-marble",
+        "feature-stone", "cabinet-base")
+PANES = ("glass-clear", "glass-tinted", "glass-cabinet", "glass-bronze")
+
+
+def soften(spec):
+    """`reflections` (off by default): {"lift", "specular", "coat", "glass"}. The interior's polished finishes are made
+    rougher, `lift` of the way to fully matt, with their specular and coat scaled down, and panes reflect `glass` as much.
+    Mirrors, metals, sinks, appliances and crystal are not named here, so they stay as they are."""
+    def lift(r):
+        return r + (1 - r) * spec["lift"]
+
+    done = 0
+    for mat in bpy.data.materials:
+        pane = mat.name.split(".")[0] in PANES
+        if not pane and not mat.name.startswith(SOFT):
+            continue
+        bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        level = bsdf.inputs["Specular IOR Level"]
+        if pane:
+            level.default_value *= spec["glass"]
+            done += 1
+            continue
+        rough = bsdf.inputs["Roughness"]
+        if rough.is_linked:  # from a map range: the slab's own roughness at one end, its joints' at the other
+            node = rough.links[0].from_node
+            for end in ("To Min", "To Max"):
+                node.inputs[end].default_value = lift(node.inputs[end].default_value)
+        rough.default_value = lift(rough.default_value)
+        level.default_value *= spec["specular"]
+        bsdf.inputs["Coat Weight"].default_value *= spec["coat"]
+        done += 1
+    return done
+
+
 def build(design, root, cfg):
     made = Interior(design, root, cfg)
+    if cfg.get("reflections"):
+        print(f"interior: softened {soften(cfg['reflections'])} materials")
     if cfg.get("facadeFinish"):
         print(f"walkthrough: facade finish: {facade_finish(cfg, made.palette)}")
     return made

@@ -1,5 +1,5 @@
-"""Make the 1 Kanal kitchens' counter stone: a polished near-black marble with fine gold and cream veins, after the
-client's reference photo (round 4). No photo of the slab itself exists, so it is drawn from periodic noise.
+"""Make the 1 Kanal kitchens' counter stone: a warm white marble with long soft grey veins and a faint touch of beige
+(client round 5; round 4's was near-black with gold). No photo of the slab exists, so it is drawn from periodic noise.
 
     python scripts/gen-kitchen-marble.py
 
@@ -9,12 +9,17 @@ import os
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import fourier_gaussian, map_coordinates
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "render", "textures", "1-kanal", "kitchen-marble.jpg")
 N = 2048
 rng = np.random.default_rng(41)
+
+
+def gaussian_filter(f, sigma, mode="wrap"):
+    """A periodic blur; through the Fourier transform, because these grains are hundreds of pixels wide."""
+    return np.fft.ifft2(fourier_gaussian(np.fft.fft2(f), sigma)).real
 
 
 def noise(sigma):
@@ -32,17 +37,18 @@ def warp(f, amount, grain):
     return map_coordinates(f, [yy + dy, xx + dx], order=1, mode="grid-wrap")
 
 
-def vein(grain, width, steps=((90, 60), (30, 16), (9, 4)), level=0.0, lean=1):
-    """Lines along the contour of a wandering field at `level`: 1 on the line, falling off over `width` pixels."""
-    f = gaussian_filter(rng.standard_normal((N, N)), (grain * 0.55, grain * 2.1), mode="wrap")
-    f = map_coordinates(f, [yy, xx + lean * yy], order=1, mode="grid-wrap")  # drawn out along a diagonal; still periodic
+def vein(grain, widths, steps=((90, 60), (30, 16), (9, 4)), level=0.0, lean=1):
+    """Lines along the contour of a wandering field at `level`: for each of `widths`, a mask that is 1 on the line and
+    falls off over so many pixels, so that a fine vein and the soft shading round it follow the same path."""
+    f = gaussian_filter(rng.standard_normal((N, N)), (grain * 0.5, grain * 2.4))
+    f = map_coordinates(f, [yy + lean * xx, xx], order=1, mode="grid-wrap")  # drawn out along a diagonal; still periodic
     f = (f - f.mean()) / f.std()
     for g, a in steps:
         f = warp(f, a, g)
-    gy, gx = np.gradient(gaussian_filter(f, 1.0, mode="wrap"))
+    gy, gx = np.gradient(gaussian_filter(f, 1.0))
     dist = np.abs(f - level) / (np.hypot(gx, gy) + 2e-3)  # about the distance to the line, in pixels
     swell = np.clip(0.75 + 0.55 * noise(28) + 0.25 * noise(7), 0.15, 2.0)  # a vein thickens, thins and breaks along its length
-    return np.exp(-(dist / (width * swell)) ** 2) * np.clip(0.35 + 0.65 * swell, 0, 1)
+    return [np.exp(-(dist / (w * (swell if w < 12 else 1 + 0.3 * swell))) ** 2) * np.clip(0.35 + 0.65 * swell, 0, 1) for w in widths]
 
 
 def patches(grain, lo, hi):
@@ -50,19 +56,24 @@ def patches(grain, lo, hi):
     return np.clip((noise(grain) - lo) / (hi - lo), 0, 1)
 
 
-base = np.array([21, 20, 20], float)
-cloud = 0.6 * noise(150) + 0.35 * noise(45) + 0.18 * noise(12) + 0.06 * noise(2)
-img = base[None, None, :] * (1 + 0.17 * cloud)[..., None]
-img += np.array([9, 8, 7]) * np.clip(noise(110), 0, 2)[..., None] * 0.5  # greyer clouds
+base = np.array([232, 229, 224], float)
+cloud = 0.6 * noise(170) + 0.3 * noise(60) + 0.1 * noise(14)
+img = base[None, None, :] * (1 + 0.014 * cloud)[..., None]
 
-GOLD, CREAM, RUST = np.array([196, 146, 88.0]), np.array([214, 196, 170.0]), np.array([84, 74, 64.0])
+GREY, SLATE, BEIGE = np.array([168, 167, 166.0]), np.array([128, 128, 130.0]), np.array([204, 194, 174.0])
+main, halo, wash = vein(200, (3.4, 22.0, 80.0))
+second, soft = vein(165, (2.2, 16.0), level=0.35)
+fine, = vein(95, (1.3,))
+cross, = vein(120, (1.2,), lean=-1)
+show, show2 = patches(170, -1.1, 0.5), patches(150, -0.7, 0.8)
 for colour, mask in (
-    (RUST, 0.35 * vein(60, 1.8, lean=-1) * patches(120, -0.3, 0.9)),
-    (CREAM, 0.32 * vein(42, 1.1) * patches(90, 0.0, 1.0)),
-    (RUST, 0.16 * vein(130, 11.0) * patches(140, -0.3, 1.0)),  # soft stains
-    (GOLD, 0.7 * vein(105, 1.7) * patches(130, -0.8, 0.5)),
-    (GOLD, 0.4 * vein(70, 1.1, lean=-1) * patches(110, -0.1, 0.9)),
-    (CREAM, 0.75 * vein(150, 1.6, level=0.3) * patches(150, -0.6, 0.6)),
+    (GREY, 0.3 * wash * show),  # the shading the veins run in, deepest beside them
+    (BEIGE, 0.3 * soft * patches(150, 0.1, 1.4)),
+    (GREY, 0.42 * halo * show),
+    (SLATE, 0.6 * main * show),
+    (GREY, 0.6 * second * show2),
+    (GREY, 0.4 * fine * patches(110, 0.0, 1.0)),
+    (GREY, 0.22 * cross * patches(100, 0.3, 1.2)),
 ):
     m = np.clip(mask, 0, 1)[..., None]
     img = img * (1 - m) + colour * m

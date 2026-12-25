@@ -217,13 +217,17 @@ The master bath SHALL have the near-black onyx-look slab on its floor and all it
 
 Each bathroom in the tour SHALL have a floating vanity with a backlit mirror, in the room's own finishes. Bath 2's vanity SHALL have a pale veined marble top over two fixed blocks of grey stone, with no doors, on each side of an open lit niche. The other vanities SHALL be in smoked oak where they have timber.
 
-The main and raw kitchens SHALL have wall units with clear glass doors in slim dark metal frames over lit, empty glass shelves; flat taupe fronts without handles on their base units; and near-black marble with fine gold and cream veins on their worktops and splashbacks. The end of the L-shaped counter SHALL be a taupe panel under the stone. The larder and the cupboards over the ovens and the fridge SHALL have the same framed glass doors as the wall units. The main kitchen SHALL have cabinets on three walls: an angled corner unit between the hood and the window, wall units running up to the window's edge, none over the window, and a cupboard on the worktop beside the larder. The first-floor kitchenette SHALL keep framed smoked-oak fronts with bar handles.
+The main kitchen, the raw kitchen and the first-floor kitchenette SHALL have wall units with clear glass doors in slim dark metal frames over empty glass shelves, with no lights inside; flat taupe fronts without handles on their base units; and white marble with soft grey veins on their worktops and splashbacks. The end of the L-shaped counter SHALL be a taupe panel under the stone. The larder and the cupboards over the ovens and the fridge SHALL have the same framed glass doors as the wall units. The main kitchen SHALL have cabinets on three walls: an angled corner unit between the hood and the window, wall units running up to the window's edge, none over the window, and a cupboard on the worktop beside the larder.
 
 The tall cupboards of the bath suites SHALL fill their wall from side to side with bronze glass doors in slim gold metal frames, with a lit plinth and lit, empty insides, and lacquered loft doors above in a colour of each suite's own: greige in Bath 1, graphite in Bath 2's dressing room, cappuccino in Bath 3's, ivory in Bath 4 and bronze-brown in the master bath.
 
 Bath 3's dressing room SHALL have cupboards on its side wall only, and a glass door in its front wall to the terrace over the porch, which SHALL be part of the tour. The terrace off the family lounge SHALL have a black steel spiral stair with timber treads, a light line under each, climbing to the roof.
 
 The raw kitchen SHALL have a window beside its outside door, from worktop height to the door head, and wall units over its counter with a hood over the hob and none over the sink. Kitchen hobs SHALL have steel chimney hoods, and kitchen sinks SHALL be steel bowls set under the stone with gooseneck mixers. The end of the kitchen's L-shaped counter SHALL be a plain panel. The main door SHALL look the same from the entrance hall as from the porch: dark, with four walnut stiles and two long black pulls.
+
+Ceilings SHALL be lit by recessed round spotlights only, with no light strips, lit edge lines or slots beside feature walls. Polished floors, treads, tiles, counters and glass SHALL reflect softly, without sharp images of the lights.
+
+A chandelier of nine slim gold rings, each smaller than the one above, SHALL hang over the main stair's lower flight, at least 7 ft above the step below it. Bedroom 2 and the master bedroom SHALL each have a rear window 10 ft wide from 1 ft to 8 ft above the floor.
 
 Spaces the developer has not yet specified take the tile of the room they open off. Spot descriptions SHALL match these finishes and name no brand.
 
@@ -258,3 +262,11 @@ Spaces the developer has not yet specified take the tile of the room they open o
 #### Scenario: Bath 2 tiles
 - **WHEN** a visitor looks at Bath 2's vanity
 - **THEN** the wall behind the mirror is the room's grey stone, and the khaki tile is only on the WC and shower wall
+
+#### Scenario: Ceilings
+- **WHEN** a visitor looks up in any room of the 1 Kanal
+- **THEN** they see round spotlights and no strip of light
+
+#### Scenario: Stair chandelier
+- **WHEN** a visitor stands on the stair landing or at the head of the stair
+- **THEN** they see nine lit gold rings on fine wires, tapering downward over the lower flight
